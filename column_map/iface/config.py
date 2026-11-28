@@ -2,6 +2,7 @@
 
 PRODUCT = {
   "name": "Column Map",
+  "scope": "local",
   "slug": "column-map",
   "pkg": "column_map",
   "cn": "列映射",
