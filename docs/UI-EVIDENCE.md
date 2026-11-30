@@ -1,6 +1,6 @@
 # UI 证据
 
-v0.1.3 的 24 张截图由 `scripts/capture_ui.py` 生成：临时 SQLite、真实 Uvicorn、Playwright Chromium，按 CSS 视口尺寸截取；不是拼接静态稿。页面数据来自种子运行与真实表单提交。
+v0.1.4 的 24 张截图由 `scripts/capture_ui.py` 生成：临时 SQLite、真实 Uvicorn、Playwright Chromium，按 CSS 视口尺寸截取；不是拼接静态稿。页面数据来自种子运行与真实表单提交。
 
 ## 截图清单
 
@@ -54,3 +54,4 @@ v0.1.3 的 24 张截图由 `scripts/capture_ui.py` 生成：临时 SQLite、真�
 - 真实模型连接未用开发者 Key 代验；AI 页只验证未配置态与草稿回填，模型候选需要用户自己的 Key 触发。
 - 未做 Excel `.xlsx`、多表 join、公式或任意脚本；输入限定 CSV。
 - 截图在 Windows 本机 Chromium 生成；CI 的 `ui-evidence` job 在 Ubuntu 重跑同一脚本并上传 artifact。
+

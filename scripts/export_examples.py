@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix="column-map-examples-", ignore_cleanup_e
 
     summary = {
         "product": "column-map",
-        "version": "0.1.3",
+        "version": "0.1.4",
         "totals": dashboard()["totals"],
         "runs": seen,
         "determinism": "same source + same revision => same output_sha256 (verified twice per mapping)",
@@ -67,3 +67,4 @@ with tempfile.TemporaryDirectory(prefix="column-map-examples-", ignore_cleanup_e
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print("written:", *[str(path.relative_to(ROOT)) for path in sorted(OUT.glob("*")) if path.is_file()], sep="\n- ")
     engine.dispose()
+

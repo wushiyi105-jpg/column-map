@@ -85,12 +85,12 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
           load: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/master') }}
           tags: |
-            ghcr.io/wushiyi105-jpg/column-map:0.1.3
+            ghcr.io/wushiyi105-jpg/column-map:0.1.4
             ghcr.io/wushiyi105-jpg/column-map:sha-${{ github.sha }}
             ghcr.io/wushiyi105-jpg/column-map:latest
       - name: container health
         run: |
-          docker run -d --name column-map-smoke -p 18001:8000 ghcr.io/wushiyi105-jpg/column-map:0.1.3
+          docker run -d --name column-map-smoke -p 18001:8000 ghcr.io/wushiyi105-jpg/column-map:0.1.4
           for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:18001/health; then
               echo
@@ -101,3 +101,4 @@ jobs:
           curl -fsS http://127.0.0.1:18001/health
           docker logs column-map-smoke
           docker stop column-map-smoke
+

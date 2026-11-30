@@ -1,6 +1,6 @@
 # 页面与工作台
 
-v0.1.3 的产品结构，路径以真实 FastAPI 路由为准。页面共用 `templates/base.html` 顶部导航和页脚；除落地页外均落在 `main.shell`。
+v0.1.4 的产品结构，路径以真实 FastAPI 路由为准。页面共用 `templates/base.html` 顶部导航和页脚；除落地页外均落在 `main.shell`。
 
 ## 站点地图
 
@@ -60,3 +60,4 @@ v0.1.3 的产品结构，路径以真实 FastAPI 路由为准。页面共用 `te
 ## 证据
 
 实拍截图见 `assets/shots/column-map-*.png`（24 张，1280/768/390/360），交互录制见 `assets/demo.gif`；生成命令 `uv run python scripts/capture_ui.py`。覆盖正常、重复表头、试跑错误、409、404。
+

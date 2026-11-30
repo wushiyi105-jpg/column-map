@@ -588,7 +588,7 @@ def health():
     latest = data["runs"][0] if data["runs"] else None
     return {
         "status": "ok",
-        "version": "0.1.3",
+        "version": "0.1.4",
         "mappings": data["totals"]["mapping_count"],
         "runs": data["totals"]["run_count"],
         "last_run_rows": latest["row_count"] if latest else 0,
@@ -601,3 +601,4 @@ def handle_404(request: Request, exc: Any):  # pragma: no cover - 框架级兜�
 
 
 __all__ = ["app", "settings_store", "parse_params"]
+
