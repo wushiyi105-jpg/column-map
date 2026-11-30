@@ -10,7 +10,7 @@
 - SQLite 新增 `schemas/mappings/mapping_revisions/runs/run_rows/row_issues/assistant_drafts` 七张表，Alembic `0002`；旧 v0.1.1 `records` 库无论有无版本表都能升级且保留旧数据。
 - 导入支持 UTF-8/GB18030、BOM、重复表头改名（电话/电话#2）、空行跳过、列数不齐提示；12 行联系人种子覆盖两种日期格式、歧义日期、非法日期、未知枚举、空必填与按分金额。
 - 编辑保存使用 `base_revision` 乐观锁，过期提交返回 409；AI 助手草稿只回填真实表头，日期格式和金额单位由用户确认。
-- 新增 32 个测试（领域/源表/运行器/Web/助手/CLI）、覆盖率门槛 75%、迁移核对、真实样例导出、24 张 Playwright 截图与操作 GIF；新增 Dockerfile、CI 的 checks / ui-evidence / docker 三个 job。
+- 新增 33 个测试（领域/源表/运行器/Web/助手/CLI）、覆盖率门槛 75%、迁移核对、真实样例导出、24 张 Playwright 截图与操作 GIF；新增 Dockerfile、CI 的 checks / ui-evidence / docker 三个 job。
 
 ## 0.1.1 · 2026-11-29
 
@@ -25,3 +25,4 @@
 
 - 首个可运行版本：列映射主流程、Web 工作台、CLI、SQLite 持久化与导出。
 - 样例：2 行有错。
+

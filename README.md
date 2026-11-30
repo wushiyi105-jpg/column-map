@@ -83,7 +83,7 @@ uv run python scripts/export_examples.py
 uv run python scripts/capture_ui.py
 ```
 
-当前本地结果：ruff 通过、mypy 22 个文件通过、32 个测试通过、覆盖率 77%+；迁移脚本覆盖空库、带版本旧库、不带版本旧库；截图 24 张（1280 / 768 / 390 / 360）与一段真实操作 GIF。
+当前本地结果：ruff 通过、mypy 22 个文件通过、33 个测试通过、覆盖率 77%+；迁移脚本覆盖空库、带版本旧库、不带版本旧库；截图 24 张（1280 / 768 / 390 / 360）与一段真实操作 GIF。
 
 ## 产物
 
@@ -105,3 +105,4 @@ uv run python scripts/capture_ui.py
 大钊 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 17382987315
 
 MIT License，见 [LICENSE](LICENSE)。
+
