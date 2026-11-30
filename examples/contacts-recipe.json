@@ -1,0 +1,142 @@
+{
+  "product": "column-map",
+  "version": "0.1.3",
+  "mapping": {
+    "id": "m-contacts",
+    "name": "联系人导入 · 每月 CRM",
+    "revision": 1
+  },
+  "schema": {
+    "id": "s-contacts",
+    "name": "联系人导入（CRM）",
+    "description": "客户主表：姓名、手机号、生日、省市、金额与等级。",
+    "fields": [
+      {
+        "name": "name",
+        "label": "姓名",
+        "required": true,
+        "kind": "text",
+        "hint": "客户姓名"
+      },
+      {
+        "name": "mobile",
+        "label": "手机号",
+        "required": true,
+        "kind": "text",
+        "hint": "11 位手机号"
+      },
+      {
+        "name": "birthday",
+        "label": "生日",
+        "required": true,
+        "kind": "date",
+        "hint": "YYYY-MM-DD"
+      },
+      {
+        "name": "province",
+        "label": "省份",
+        "required": false,
+        "kind": "text",
+        "hint": "从地址拆出"
+      },
+      {
+        "name": "city",
+        "label": "城市",
+        "required": false,
+        "kind": "text",
+        "hint": "从地址拆出"
+      },
+      {
+        "name": "amount_yuan",
+        "label": "金额（元）",
+        "required": false,
+        "kind": "decimal",
+        "hint": "源表按分"
+      },
+      {
+        "name": "tier",
+        "label": "客户等级",
+        "required": false,
+        "kind": "text",
+        "hint": "金卡/银卡/普通"
+      }
+    ],
+    "field_count": 7,
+    "required_count": 3
+  },
+  "source": {
+    "name": "contacts-2611.csv",
+    "sha256": "651fbc6f5cef0a14ca14fc2f65357f6a72fd7b75dc7e9e0bb118d599ce8dbc3a"
+  },
+  "rules": [
+    {
+      "target": "name",
+      "source": "姓名",
+      "transform": "trim",
+      "params": {}
+    },
+    {
+      "target": "mobile",
+      "source": "电话",
+      "transform": "trim",
+      "params": {}
+    },
+    {
+      "target": "birthday",
+      "source": "生日",
+      "transform": "date",
+      "params": {
+        "format": "auto"
+      }
+    },
+    {
+      "target": "province",
+      "source": "地址",
+      "transform": "split",
+      "params": {
+        "sep": "-",
+        "index": 0,
+        "strip": true
+      }
+    },
+    {
+      "target": "city",
+      "source": "地址",
+      "transform": "split",
+      "params": {
+        "sep": "-",
+        "index": 1,
+        "strip": true
+      }
+    },
+    {
+      "target": "amount_yuan",
+      "source": "金额",
+      "transform": "unit",
+      "params": {
+        "factor": "0.01",
+        "decimals": 2
+      }
+    },
+    {
+      "target": "tier",
+      "source": "等级",
+      "transform": "enum",
+      "params": {
+        "map": {
+          "金卡": "A",
+          "银卡": "B",
+          "普通": "C"
+        }
+      }
+    }
+  ],
+  "run": {
+    "id": "run-261130-a",
+    "created_at": "2026-11-30T02:10:00",
+    "row_count": 12,
+    "pass_count": 7,
+    "issue_count": 6,
+    "output_sha256": "3888ccd6b39e2c2650ea9269d57f80cc1f3d710a486b192b11121bd1cae41ff9"
+  }
+}

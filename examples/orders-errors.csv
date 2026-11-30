@@ -1,0 +1,2 @@
+﻿行号,目标字段,错误码,原始值,说明
+4,amount_yuan,unit_invalid,abc,不是数字：abc

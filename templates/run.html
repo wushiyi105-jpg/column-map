@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}运行 {{ run.id }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">运行结果 · {{ run.created_at[:16].replace('T',' ') }}</span>
+      <h1>{{ run.mapping_name }}</h1>
+      <p class="lede">{{ run.source_name }} · 目标表 {{ run.schema_name }} · 固定使用 revision {{ run.mapping_revision }} 的配方。<span class="mono">{{ run.id }}</span></p>
+    </div>
+    <div class="head-actions">
+      <a class="btn ghost" href="/app/mappings/{{ run.mapping_id }}">回这份映射</a>
+      <a class="btn ghost" href="/app/mappings/{{ run.mapping_id }}/run">用当前版本再跑</a>
+    </div>
+  </div>
+
+  {% if rerun %}<div class="notice info">{{ rerun }}</div>{% endif %}
+
+  <section class="metrics">
+    <div class="metric"><span>源表行数</span><b>{{ run.row_count }}</b><em>表头之外的数据行</em></div>
+    <div class="metric good"><span>进入目标表</span><b>{{ run.pass_count }}</b><em>整行通过</em></div>
+    <div class="metric bad"><span>问题条数</span><b>{{ run.issue_count }}</b><em>逐条带原表行号</em></div>
+    <div class="metric"><span>输出 SHA</span><b style="font-size:14px;padding-top:8px">{{ run.output_sha256[:12] }}…</b><em>同输入同版本可复算</em></div>
+  </section>
+
+  <div class="split-layout">
+    <div>
+      <section class="panel">
+        <div class="panelhead">
+          <div><span class="eyebrow">目标 CSV · 前 8 行</span><h2>导出的表</h2></div>
+          <a class="btn mini" href="/app/runs/{{ run.id }}/export/target.csv">下载目标 CSV</a>
+        </div>
+        {% if run.rows %}
+        <div class="tablewrap">
+          <table>
+            <thead><tr>{% for field in run.fields %}<th>{{ field.label }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for row in run.rows[:8] %}<tr>{% for field in run.fields %}<td>{{ row[field.name] }}</td>{% endfor %}</tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">共 {{ run.rows|length }} 行；只含通过校验的行，问题行在右侧逐条列出。</p>
+        {% else %}
+        <p class="empty">没有任何行通过校验，目标表为空。先修源值或映射参数。</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead"><div><span class="eyebrow">错误行 · 每条都带原表行号</span><h2>问题详情</h2></div><a class="btn mini ghost" href="/app/runs/{{ run.id }}/export/errors.csv">下载错误 CSV</a></div>
+        {% if run.issues %}
+        <div class="issue-cards">
+          {% for source_row, items in run.issues|groupby('source_row') %}
+          <section class="issue-group" id="row-{{ source_row }}">
+            <div class="issue-group-head">第 {{ source_row }} 行 · {{ items|length }} 条</div>
+            {% for issue in items %}
+            <div class="issue">
+              <span></span>
+              <span>
+                <b>{{ issue.target_label }} <span class="code">{{ issue.code }}</span></b>
+                <span>{{ issue.message }}</span>
+                <span>目标字段 <code>{{ issue.target }}</code>{% if issue.raw_value %} · 原值 <code>{{ issue.raw_value }}</code>{% endif %}</span>
+              </span>
+            </div>
+            {% endfor %}
+          </section>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">这次运行没有错误行。</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead"><div><span class="eyebrow">这次用的配方</span><h2>运行快照，不随当前映射变化</h2></div><a class="btn mini ghost" href="/app/runs/{{ run.id }}/export/recipe.json">下载配方 JSON</a></div>
+        <div class="wiring" style="border-top:1px solid var(--line)">
+          {% for rule in run.rule_views %}
+          <div class="wire">
+            <div class="wire-src"><code>{{ rule.source }}</code></div>
+            <div class="wire-op"><span class="chip">{{ rule.describe }}</span><span class="arrow">→</span></div>
+            <div class="wire-dst"><b>{{ rule.label }}</b><span class="sub">{{ rule.target }}</span></div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="panel side-panel">
+        <div class="panelhead"><div><span class="eyebrow">下载</span><h2>三个文件</h2></div></div>
+        <div style="display:grid;gap:8px">
+          <a class="btn" href="/app/runs/{{ run.id }}/export/target.csv">目标 CSV（可导入）</a>
+          <a class="btn ghost" href="/app/runs/{{ run.id }}/export/errors.csv">错误行 CSV</a>
+          <a class="btn ghost" href="/app/runs/{{ run.id }}/export/recipe.json">映射配方 JSON</a>
+        </div>
+        <p class="fine" style="margin-top:12px">目标 CSV 和错误 CSV 都带 UTF-8 BOM，Excel 直接打开不乱码；配方 JSON 记录映射、版本、源表 SHA 和输出 SHA。</p>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead"><div><span class="eyebrow">追溯</span><h2>这份结果从哪来</h2></div></div>
+        <dl class="kv">
+          <dt>映射</dt><dd><a href="/app/mappings/{{ run.mapping_id }}">{{ run.mapping_name }}</a></dd>
+          <dt>版本</dt><dd>revision {{ run.mapping_revision }}</dd>
+          <dt>源表名</dt><dd>{{ run.source_name }}</dd>
+          <dt>源表 SHA</dt><dd class="mono" title="{{ run.source_sha256 }}">{{ run.source_sha256[:20] }}…</dd>
+          <dt>输出 SHA</dt><dd class="mono" title="{{ run.output_sha256 }}">{{ run.output_sha256[:20] }}…</dd>
+          <dt>运行时间</dt><dd>{{ run.created_at }}</dd>
+        </dl>
+        <p class="fine" style="margin-top:10px">如果当前映射已经改到更高版本，这份运行仍按 revision {{ run.mapping_revision }} 的接线解释；要重现它，请用当时的源表和该版本配方。</p>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead"><div><span class="eyebrow">同映射的其他运行</span><h2>对照着看</h2></div></div>
+        <div class="run-list">
+          <a class="run-row" href="/app/runs?mapping={{ run.mapping_id }}">
+            <b>查看这份映射的全部运行</b>
+            <span class="num">→</span>
+          </a>
+          <a class="run-row" href="/app/mappings/{{ run.mapping_id }}">
+            <b>看当前版本与历史版本</b>
+            <span class="num">→</span>
+          </a>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+{% endblock %}

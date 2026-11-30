@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}运行 {{ mapping.name }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">运行 · revision {{ mapping.revision }}</span>
+      <h1>换一份源表，先试跑几行</h1>
+      <p class="lede">试跑只走前 5 行，用的是同一套转换和必填规则。确认没问题再跑全部；每次运行都会留下独立记录。</p>
+    </div>
+    <div class="head-actions"><a class="btn ghost" href="/app/mappings/{{ mapping.id }}">回映射</a></div>
+  </div>
+
+  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+  <div class="split-layout">
+    <section class="panel">
+      <form method="post" action="/app/mappings/{{ mapping.id }}/preview" enctype="multipart/form-data">
+        <label class="field"><span>源表叫什么</span><input name="source_name" value="{{ source_name }}" placeholder="例如：crm-contacts-2026-12.csv"></label>
+        <label class="filefield"><span>上传新的 CSV（留空则用下面粘贴的文本）</span><input type="file" name="file" accept=".csv,text/csv"></label>
+        <label class="field"><span>CSV 文本</span><textarea name="text" rows="14" spellcheck="false">{{ text }}</textarea></label>
+        <div class="form-actions">
+          <button class="btn ghost" type="submit">试跑前 5 行</button>
+          <button class="btn" type="submit" formaction="/app/mappings/{{ mapping.id }}/run">运行全部并保存</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="panel side-panel">
+      <div class="panelhead"><div><span class="eyebrow">这次会用到的配方</span><h2>{{ mapping.rule_views|length }} 条接线</h2></div></div>
+      <div class="wiring" style="border-top:1px solid var(--line)">
+        {% for rule in mapping.rule_views %}
+        <div class="wire">
+          <div class="wire-src"><code>{{ rule.source }}</code></div>
+          <div class="wire-op"><span class="chip">{{ rule.describe }}</span><span class="arrow">→</span></div>
+          <div class="wire-dst"><b>{{ rule.label }}</b></div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="fine" style="margin-top:10px">表头必须包含这些源列；缺列会在运行前被拦下，不会跑出一张错表。</p>
+    </aside>
+  </div>
+</main>
+{% endblock %}

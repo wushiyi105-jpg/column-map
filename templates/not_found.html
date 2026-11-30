@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}找不到 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <div class="empty-state panel">
+    <span class="eyebrow">404</span>
+    <h1 style="font-family:var(--display)">这里没有这张表</h1>
+    <p>{{ message or '链接可能指向已删除的映射或运行。' }}</p>
+    <div class="form-actions" style="justify-content:center">
+      <a class="btn" href="/app">回工作台</a>
+      <a class="btn ghost" href="/app/runs">看运行历史</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

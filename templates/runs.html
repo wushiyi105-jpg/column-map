@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}运行历史 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">运行历史</span>
+      <h1>每次跑的是哪份映射、哪个版本</h1>
+      <p class="lede">运行不可修改；它固定引用当时的 mapping_revision。点进去能下载目标 CSV、错误 CSV 与配方 JSON，也能按原表行号定位问题。</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn ghost" href="/app/mappings">我的映射</a>
+      <a class="btn" href="/app/imports/new">导入新源表</a>
+    </div>
+  </div>
+
+  {% if current %}<div class="notice info">正在看映射 <span class="mono">{{ current }}</span> 的运行；<a href="/app/runs">看全部</a>。</div>{% endif %}
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="eyebrow">{{ runs|length }} 次运行</span><h2>按时间倒序</h2></div></div>
+    {% if runs %}
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>运行</th><th>映射</th><th>版本</th><th class="num">源行</th><th class="num">通过</th><th class="num">问题</th><th>时间</th><th></th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+          <tr>
+            <td><span class="mono">{{ run.id }}</span><br><span class="muted">{{ run.source_name }}</span></td>
+            <td><a href="/app/mappings/{{ run.mapping_id }}">{{ run.mapping_name }}</a><br><span class="muted">{{ run.schema_name }}</span></td>
+            <td>r{{ run.mapping_revision }}</td>
+            <td class="num">{{ run.row_count }}</td>
+            <td class="num">{{ run.pass_count }}</td>
+            <td class="num">{% if run.issue_count %}<span class="pill bad">{{ run.issue_count }}</span>{% else %}<span class="pill ok">0</span>{% endif %}</td>
+            <td class="nowrap">{{ run.created_at[:16].replace('T',' ') }}</td>
+            <td><a class="textlink" href="/app/runs/{{ run.id }}">打开</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><h3>还没有运行</h3><p>挑一份映射，试跑几行或直接跑全部。</p><a class="btn" href="/app">去工作台</a></div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

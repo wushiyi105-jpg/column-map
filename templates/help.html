@@ -2,12 +2,58 @@
 {% block title %}帮助 · {{ p.name }}{% endblock %}
 {% block body %}
 <main class="shell narrow">
-  <section class="hero small"><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1></section>
-  <section class="pad prose">
-    <h3>三步</h3><ol><li>在工作台点「填入样例」，先看一遍结果。</li><li>换成自己的真实单据；错误会指出哪一列、哪一行。</li><li>打开记录页导出 CSV 或 Markdown，带走差异单。</li></ol>
-    <h3>数据在哪</h3><p>默认在 <code>data/{{ p.repo }}.db</code>；可用环境变量改路径。导出的文件由记录页生成，不额外复制隐私字段。</p>
-    <h3>模型没接入</h3><p>AI 助手会退回本地规则建议；所有结果都能在手工表单里改完再保存。模型 Key 由使用者自己配置。</p>
-    <h3>支持</h3><p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或隐私原文。</p>
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">帮助</span>
+      <h1>接线、试跑、排错，一条线走完</h1>
+      <p class="lede">Column Map 不猜业务含义，只在固定的转换集合里搬数据；每个错误都能回到原表行号和具体字段。</p>
+    </div>
+  </div>
+
+  <section class="panel prose">
+    <h2>五分钟上手</h2>
+    <ol class="checklist">
+      <li><b>导入源表：</b>「导入源表」上传 CSV 或粘贴文本，确认表头和行数。</li>
+      <li><b>建映射：</b>选目标表，系统按表头别名给一版建议接线；创建后进入编辑页。</li>
+      <li><b>改接线：</b>逐字段选源列、转换与参数；同一源列可以接多个目标（地址拆省/市）。</li>
+      <li><b>试跑五行：</b>先用 5 行看哪些单元格能过、哪些被挡住；再运行全部。</li>
+      <li><b>下载：</b>目标 CSV、错误 CSV、配方 JSON 三个文件；历史运行可随时回看。</li>
+    </ol>
+
+    <h2>固定转换白名单</h2>
+    <p>参数写法是 <code>key=value; key=value</code>，只接受下列键；写错会在保存时被拒绝。</p>
+    <ul class="checklist">
+      <li><code>trim</code> 去首尾空格；<code>upper</code> / <code>lower</code> 改大小写。</li>
+      <li><code>date</code>：<code>format=auto|ymd|mdy|dmy</code>。auto 支持 2026-01-02、2026/01/02、2026.01.02、20260102；遇到 05/06/2026 这种双向合法且结果不同的值会报歧义，必须显式指定。</li>
+      <li><code>datetime</code>：接受 <code>YYYY-MM-DD HH:MM[:SS]</code>，输出到分钟。</li>
+      <li><code>int</code> 去千分位取整；<code>decimal</code>：<code>decimals=0–6</code>，默认 2 位。</li>
+      <li><code>unit</code>：<code>factor=0.01; decimals=2</code>，用于「金额(分) → 元」，会去掉 ¥/￥ 并四舍五入。</li>
+      <li><code>enum</code>：<code>map=金卡:A|银卡:B</code>；没有命中的值报 <code>enum_unknown</code>，不会原样放过。</li>
+      <li><code>split</code>：<code>sep=-; index=1; strip=true</code>，按分隔符取第 index 段（从 0 计）；越界报 <code>split_range</code>。</li>
+    </ul>
+
+    <h2>常见错误码</h2>
+    <ul class="checklist">
+      <li><code>date_ambiguous</code>：日期两种解释都成立；把 format 改成 mdy 或 dmy。</li>
+      <li><code>date_invalid</code> / <code>date_empty</code>：源值不存在或为空。</li>
+      <li><code>required_empty</code>：必填目标字段转换后为空。</li>
+      <li><code>int_invalid</code> / <code>decimal_invalid</code> / <code>unit_invalid</code>：不是可解析的数字。</li>
+      <li><code>enum_unknown</code>：枚举表没有这个原值；补映射，不要放宽成任意值。</li>
+      <li><code>split_range</code>：分隔后段数不够；检查 sep 或 index。</li>
+    </ul>
+
+    <h2>重复表头与列数不齐</h2>
+    <p>重复表头会按出现顺序改名（电话、电话#2、电话#3），预览页会标出来；接哪个由你决定，系统不自动合并。某行列数少于表头会补空，多于表头会记备注，不会静默丢列。原表行号包含表头行，所以第一条数据是第 2 行。</p>
+
+    <h2>版本与可追溯</h2>
+    <p>每次保存生成新的 revision，旧版本保留；每次运行记录当时的 mapping_revision、源表 SHA 和输出 SHA。目标 CSV 的字节由固定换行符和固定列顺序决定，同样的源文本 + 同样的版本应得到同样的输出 SHA。配方 JSON 可单独归档，用来解释「当时为什么这么转」。</p>
+
+    <h2>数据在哪</h2>
+    <p>默认数据库 <code>data/column-map.db</code>（可用 <code>COLUMN_MAP_DB</code> 改）；设置文件 <code>data/settings.json</code>（可用 <code>COLUMN_MAP_SETTINGS</code>）。源表文本、映射、运行、问题行和输出都在本地 SQLite；除 AI 助手调用外不发网络请求。</p>
+
+    <h2 id="project-author">作者与联系</h2>
+    <p>大钊 · GitHub <a href="https://github.com/wushiyi105-jpg">@wushiyi105-jpg</a> · <a href="tel:+8617382987315">17382987315</a></p>
+    <p class="fine">版本 0.1.3 · MIT License · 在 GitHub 仓开 Issue 时附运行 ID 和最小复现 CSV，不要贴 Key 或真实个人信息。</p>
   </section>
 </main>
 {% endblock %}

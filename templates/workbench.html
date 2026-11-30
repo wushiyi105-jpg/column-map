@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}当前映射 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  {% if not current %}
+  <div class="empty-state panel">
+    <h3>还没有映射</h3>
+    <p>先导入一份源 CSV，把源列接到目标列上。</p>
+    <a class="btn" href="/app/imports/new">导入源表</a>
+  </div>
+  {% else %}
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">当前映射 · {{ current.schema.name }}</span>
+      <h1>{{ current.name }}</h1>
+      <p class="lede">源表 {{ current.source_name }}，{{ current.headers|length }} 列；目标表 {{ current.schema.name }}，{{ current.schema.fields|length }} 个字段。当前版本 revision {{ current.revision }}。</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn ghost" href="/app/mappings/{{ current.id }}/edit">编辑映射</a>
+      <a class="btn ghost" href="/app/mappings/{{ current.id }}/run">试跑几行</a>
+      <a class="btn" href="/app/mappings/{{ current.id }}/run">运行全部</a>
+    </div>
+  </div>
+
+  <section class="metrics">
+    <div class="metric"><span>映射版本</span><b>r{{ current.revision }}</b><em>{{ current.revisions|length }} 个历史版本</em></div>
+    <div class="metric"><span>已接字段</span><b>{{ current.rule_views|length }}/{{ current.schema.fields|length }}</b><em>{{ current.headers|length }} 个源列</em></div>
+    <div class="metric"><span>最近运行</span><b>{{ run.row_count if run else 0 }}</b><em>{{ run.source_name if run else '还没跑过' }}</em></div>
+    <div class="metric {{ 'bad' if run and run.issue_count else 'good' }}"><span>问题条数</span><b>{{ run.issue_count if run else 0 }}</b><em>逐条定位到原表行号</em></div>
+  </section>
+
+  <div class="split-layout">
+    <div>
+      <section class="panel">
+        <div class="panelhead">
+          <div><span class="eyebrow">接线图</span><h2>源列 → 转换 → 目标列</h2></div>
+          <span class="pill info">{{ current.schema.name }}</span>
+        </div>
+        <div class="wireboard-cap"><span>源 CSV 列</span><span>固定转换</span><span>目标字段</span></div>
+        <div class="wiring">
+          {% for rule in current.rule_views %}
+          <div class="wire">
+            <div class="wire-src"><code>{{ rule.source }}</code><span class="sub">源表第 {{ loop.index }} 条接线</span></div>
+            <div class="wire-op"><span class="chip">{{ rule.describe }}</span><span class="arrow">→</span></div>
+            <div class="wire-dst"><b>{{ rule.label }}{% if rule.target in current.schema.fields|selectattr('required')|map(attribute='name')|list %}<span class="req">必填</span>{% endif %}</b><span class="sub">{{ rule.target }}</span></div>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="fine" style="margin:10px 0 0">同一源列可以拆到多个目标（例如地址拆省/市）；必填为空不会自动补 0；错误行不会混进目标表。</p>
+      </section>
+
+      {% if run %}
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead">
+          <div><span class="eyebrow">最近一次运行 · {{ run.created_at[:16].replace('T',' ') }}</span><h2>问题行与目标表预览</h2></div>
+          <a class="textlink" href="/app/runs/{{ run.id }}">完整结果 →</a>
+        </div>
+        {% if run.issues %}
+        <div class="issue-cards">
+          {% for source_row, items in (run.issues|groupby('source_row'))[:5] %}
+          <section class="issue-group" id="row-{{ source_row }}">
+            <div class="issue-group-head">第 {{ source_row }} 行 · {{ items|length }} 条</div>
+            {% for issue in items %}
+            <a class="issue" href="/app/runs/{{ run.id }}#row-{{ issue.source_row }}">
+              <span></span>
+              <span><b>{{ issue.target_label }}</b><span>{{ issue.message }}</span><span class="code">{{ issue.code }}{% if issue.raw_value %} · 原值 {{ issue.raw_value }}{% endif %}</span></span>
+            </a>
+            {% endfor %}
+          </section>
+          {% endfor %}
+        </div>
+        {% if run.issues|map(attribute='source_row')|unique|list|length > 5 %}<p class="fine">还有更多问题行，打开完整结果按原表行号查看。</p>{% endif %}
+        {% else %}
+        <p class="empty">这次运行没有错误行。</p>
+        {% endif %}
+
+        {% if run.rows %}
+        <div class="tablewrap" style="margin-top:12px">
+          <table>
+            <thead><tr>{% for field in run.fields %}<th>{{ field.label }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for row in run.rows[:5] %}<tr>{% for field in run.fields %}<td>{{ row[field.name] }}</td>{% endfor %}</tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">只展示前 5 行；完整目标表在运行结果里下载。</p>
+        {% endif %}
+      </section>
+      {% endif %}
+    </div>
+
+    <aside>
+      <section class="panel side-panel">
+        <div class="panelhead"><div><span class="eyebrow">操作</span><h2>下一步</h2></div></div>
+        <div style="display:grid;gap:8px">
+          <a class="btn" href="/app/mappings/{{ current.id }}/run">用新文件跑一遍</a>
+          <a class="btn ghost" href="/app/mappings/{{ current.id }}/edit">改接线并保存新版本</a>
+          {% if run %}<a class="btn ghost" href="/app/runs/{{ run.id }}/export/target.csv">下载目标 CSV</a>{% endif %}
+        </div>
+        <p class="fine" style="margin-top:12px">编辑会生成 revision {{ current.revision + 1 }}；旧运行仍指向当时的配方，不会跟着变。</p>
+      </section>
+
+      {% if run %}
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead"><div><span class="eyebrow">输出指纹</span><h2>这次跑出什么</h2></div></div>
+        <dl class="kv">
+          <dt>源表 SHA</dt><dd class="mono">{{ run.source_sha256[:16] }}…</dd>
+          <dt>输出 SHA</dt><dd class="mono">{{ run.output_sha256[:16] }}…</dd>
+          <dt>通过 / 问题行</dt><dd>{{ run.pass_count }} / {{ run.issue_count }}</dd>
+          <dt>目标表</dt><dd>{{ run.fields|length }} 列</dd>
+        </dl>
+        <p class="fine">同样输入 + 同样版本 → 同样输出字节；重跑即可核对。</p>
+      </section>
+      {% endif %}
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead"><div><span class="eyebrow">版本</span><h2>这份映射改过 {{ current.revisions|length }} 次</h2></div></div>
+        <div class="run-list">
+          {% for rev in current.revisions %}
+          <div class="run-row" style="grid-template-columns:1fr auto">
+            <b>revision {{ rev.revision }}</b>
+            <span class="num">{{ rev.rule_count }} 条接线</span>
+            <span class="meta">{{ rev.note or '没有备注' }} · {{ rev.created_at[:10] }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="fine" style="margin-top:10px"><a class="textlink" href="/app/mappings/{{ current.id }}">查看映射详情与历史运行 →</a></p>
+      </section>
+    </aside>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}

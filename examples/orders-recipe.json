@@ -1,0 +1,95 @@
+{
+  "product": "column-map",
+  "version": "0.1.3",
+  "mapping": {
+    "id": "m-orders",
+    "name": "订单导出 · 财务月结",
+    "revision": 1
+  },
+  "schema": {
+    "id": "s-orders",
+    "name": "订单导出（财务）",
+    "description": "订单流水：单号、下单时间、金额与状态。",
+    "fields": [
+      {
+        "name": "order_id",
+        "label": "订单号",
+        "required": true,
+        "kind": "text",
+        "hint": "唯一订单号"
+      },
+      {
+        "name": "order_date",
+        "label": "下单时间",
+        "required": false,
+        "kind": "date",
+        "hint": "到分钟"
+      },
+      {
+        "name": "amount_yuan",
+        "label": "金额（元）",
+        "required": false,
+        "kind": "decimal",
+        "hint": "源表按分"
+      },
+      {
+        "name": "status",
+        "label": "状态",
+        "required": false,
+        "kind": "text",
+        "hint": "英文状态码"
+      }
+    ],
+    "field_count": 4,
+    "required_count": 1
+  },
+  "source": {
+    "name": "orders-2611.csv",
+    "sha256": "1621c41e95d526e796836ff2abfe8e05cd0bbe4924923cd01ef56a55f906ac5c"
+  },
+  "rules": [
+    {
+      "target": "order_id",
+      "source": "订单号",
+      "transform": "trim",
+      "params": {}
+    },
+    {
+      "target": "order_date",
+      "source": "下单时间",
+      "transform": "datetime",
+      "params": {
+        "format": "auto"
+      }
+    },
+    {
+      "target": "amount_yuan",
+      "source": "金额(分)",
+      "transform": "unit",
+      "params": {
+        "factor": "0.01",
+        "decimals": 2
+      }
+    },
+    {
+      "target": "status",
+      "source": "状态",
+      "transform": "enum",
+      "params": {
+        "map": {
+          "已付款": "paid",
+          "待发货": "pending",
+          "已取消": "cancelled"
+        }
+      }
+    }
+  ],
+  "run": {
+    "id": "run-261130-b",
+    "created_at": "2026-11-30T02:12:00",
+    "row_count": 4,
+    "pass_count": 3,
+    "issue_count": 1,
+    "output_sha256": "9f556eeb5710f05e3f4ea29ad079a7e3a131908114ff1d059968e6694396187e"
+  }
+}

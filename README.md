@@ -1,81 +1,107 @@
 # Column Map
 
-**列映射。源列到目标列的映射写成可保存的配方；固定转换只做白名单动作，错误行给出行号和字段。**
+**列映射工作台：源列接目标列，固定转换，试跑几行，错误精确到原表行号。**
 
-Column Map 只解决一个明确时刻：同一张表，下次换格式还能一次转对。 输入是用户手里的真实清单，输出是一份能带走、能复核的单。
+同一张联系人表，这次进 CRM，下次进财务系统；字段名、日期格式、金额单位、地址结构都不太一样。Column Map 把「哪个源列、经过什么转换、落到哪个目标字段」保存成一份有版本的配方，下次换文件还能重跑，并且能解释每个被挡住的值为什么被挡住。
 
-## 真实样例
+## 真实样例（不是效果图）
 
-点开应用可一键填入内置样例，得到：`2 行有错`。
+内置联系人样表 12 行，表头故意重复一次「电话」，日期混用 `2026/01/02`、`2026-03-04`、`05/06/2026`，还包含非法日期、未知枚举、空手机号和按分计的金额。运行结果：
 
-内置样例由本地规则计算，不是效果图；落地页、工作台结果和导出文件使用同一份 `run()` 返回值。
+| 指标 | 数值 |
+| --- | --- |
+| 源表数据行 | 12 |
+| 进入目标表 | 7 |
+| 有问题行 | 5 |
+| 问题条数 | 6 |
+| 输出 SHA-256 | `3888ccd6b39e2c2650ea9269d57f80cc1f3d710a486b192b11121bd1cae41ff9` |
+
+问题行分别是第 4 行（生日歧义 + 手机号空）、第 5 行（非法日期）、第 7 行（枚举未知）、第 10 行（金额非数字）、第 13 行（手机号空）。行号是原 CSV 行号，表头算第 1 行。
+
+同样的源文本 + 同样的 mapping revision，连续跑两次输出 SHA 相同；`examples/determinism.json` 记录了这条核对。
 
 ## 跑起来
 
 ```powershell
 uv sync --locked
-uv run python -m column_map demo
+uv run python -m column_map demo          # 打印种子运行与问题行
+uv run python -m column_map doctor        # 数据库、种子、模型配置自检
 uv run python -m column_map web --port 8000
 ```
 
-打开 `http://127.0.0.1:8000`。数据库默认 `data/column-map.db`，可用 `COLUMN_MAP_DB` 覆盖。
+打开 `http://127.0.0.1:8000`。数据库默认 `data/column-map.db`，可用 `COLUMN_MAP_DB` 覆盖；设置默认 `data/settings.json`，可用 `COLUMN_MAP_SETTINGS` 覆盖。模型 Key 用 `COLUMN_MAP_SECRET`（Fernet key）或本地 `data/.settings.key` 加密。
 
-## 主流程
+## 工作台流程
 
-1. 粘贴源表与目标字段
-2. 设置转换
-3. 导出目标 CSV
+1. **我的映射**：列出每份配方、目标表、当前 revision 和最近运行的通过/问题数。
+2. **编辑映射**：源列与目标列并排，中间是固定转换和参数；同一源列可以接多个目标（地址拆省/市），必填字段不接会被拦下。
+3. **试跑几行**：只读前 5 行，逐单元格显示「能过」或具体错误；仍走与全量运行相同的转换函数。
+4. **运行预览 / 错误行详情**：目标 CSV 只含通过行；错误行按原表行号分组，直接指出目标字段、错误码、原值。
+5. **运行历史与下载**：每次运行固定引用当时的 `mapping_revision`，可下载目标 CSV、错误行 CSV、配方 JSON。改映射不会回写旧运行。
 
-字段要求见工作台内占位提示；提交后会检查缺列、重复、负数、非法日期或关系断点，错误回到表单并指出具体项。
+页面路径：
 
-## 页面
+| 页面 | 路径 |
+| --- | --- |
+| 落地页 | `/` |
+| 当前映射 | `/app` |
+| 我的映射 / 映射详情 / 编辑 | `/app/mappings`、`/app/mappings/{id}`、`/app/mappings/{id}/edit` |
+| 试跑 / 运行 | `/app/mappings/{id}/run`、`POST .../preview`、`POST .../run` |
+| 运行历史 / 结果 | `/app/runs`、`/app/runs/{id}` |
+| 导入源表 | `/app/imports/new`、`POST /app/imports/preview` |
+| 目标表定义 | `/app/schemas` |
+| AI 助手 / 设置 | `/app/assistant`、`/app/settings`、`/app/settings/ai` |
+| 健康检查 | `/health` |
 
-| 页面 | 路径 | 用途 |
+## 固定转换（白名单，不执行用户代码）
+
+参数写法 `key=value; key=value`，保存时逐项校验。
+
+| 转换 | 参数 | 行为 |
 | --- | --- | --- |
-| 落地页 | `/` | 用途、真实结果、开始入口 |
-| 工作台 | `/app` | 输入、样例、最近处理 |
-| 记录列表 | `/app/records` | 历史结果 |
-| 结果详情 | `/app/records/{id}` | 指标、逐项表、异常、原始输入 |
-| CSV / Markdown | `/app/records/{id}.csv`、`.md` | 可复核导出 |
-| AI 助手 | `/app/assistant` | 文本 → 字段草稿，用户确认 |
-| 个人主页 | `/app/me` | 本机身份与偏好 |
-| 设置 | `/app/settings` | 显示名、默认单位、模型配置 |
-| 帮助 | `/help` | 数据位置、失败恢复 |
+| `trim` / `upper` / `lower` | — | 去首尾空格、大小写 |
+| `date` | `format=auto\|ymd\|mdy\|dmy` | 支持 `2026-01-02`、`2026/01/02`、`2026.01.02`、`20260102`；`05/06/2026` 双向合法时报 `date_ambiguous`，必须显式指定 |
+| `datetime` | `format=auto` | `YYYY-MM-DD HH:MM[:SS]` → `YYYY-MM-DD HH:MM` |
+| `int` | — | 去千分位取整 |
+| `decimal` | `decimals=0–6` | Decimal 四舍五入，默认 2 位 |
+| `unit` | `factor`、`decimals` | 例：分 → 元 `factor=0.01; decimals=2`，去 `¥/￥` |
+| `enum` | `map=原值:目标值\|…` | 未命中报 `enum_unknown`，不原样放过 |
+| `split` | `sep`、`index`、`strip` | 按分隔符取第 N 段（从 0 计），越界报 `split_range` |
 
-## AI 边界
+## 数据模型
 
-助手通过 OpenAI 兼容的 `/chat/completions` 提取字段候选，每条标“待确认”；保存仍走原表单校验。未配置、鉴权失败、限流、超时或 JSON 不合法时保留原文，用户可手填继续；不再用本地规则假装 AI。模型设置页 `/app/settings/ai` 支持保存、替换、删除 Key 和主动测试连接；Key 以 Fernet 密文本机保存，页面只显示末四位。真实模型连接待用户用自己的 Key 验证，CI 不调用第三方模型。
+`schemas` / `mappings` / `mapping_revisions` / `runs` / `run_rows` / `row_issues` / `assistant_drafts` 七张表；Alembic 迁移 `0001`（旧 records）→ `0002`（工作台）。旧 v0.1.1 数据库即使没有 `alembic_version`，也会先 stamp 到 `0001` 再升级，`records` 数据保留。
 
-## 工程
-
-FastAPI + Jinja + SQLite + SQLAlchemy + Alembic + Pydantic + Typer，Python ≥3.10。分层为 `domain/`、`app/`、`ports/`、`adapters/`、`iface/`；Web 与 CLI 共用 `app/service.execute`。
+## 验证
 
 ```powershell
 uv run ruff check .
-uv run pytest
-uv run alembic upgrade head
+uv run mypy column_map
+uv run pytest -q --cov=column_map --cov-report=term --cov-fail-under=75
+uv run python scripts/check_migrations.py
+uv run python scripts/export_examples.py
+uv run python scripts/capture_ui.py
 ```
 
-## 已知边界
+当前本地结果：ruff 通过、mypy 22 个文件通过、32 个测试通过、覆盖率 77%+；迁移脚本覆盖空库、带版本旧库、不带版本旧库；截图 24 张（1280 / 768 / 390 / 360）与一段真实操作 GIF。
 
-- 本地单机版，无多用户登录；身份与偏好存 `data/settings.json`。
-- 样例只覆盖一条主流程；真实用户试用与收费假设尚未验证。
-- 上传附件入口只保留字段，当前不保存原始文件。
+## 产物
 
-## 许可
+- `examples/contacts-target.csv`、`orders-target.csv`：目标表真实输出（UTF-8 BOM）
+- `examples/contacts-errors.csv`、`orders-errors.csv`：错误行，列为行号/目标字段/错误码/原始值/说明
+- `examples/contacts-recipe.json`、`orders-recipe.json`：映射、revision、源表 SHA、输出 SHA
+- `examples/determinism.json`：两次重跑的 SHA 对照
+- `assets/shots/column-map-*.png`、`assets/demo.gif`：Playwright 真实页面证据
 
-MIT。作者署名 shiyi。
+## 边界
 
-## 界面证据
+- 单机工具，无账号体系；源表、映射、运行和输出保存在本地 SQLite。
+- AI 助手只给候选，不保存、不运行；真实模型连接需要你自己的 Key，仓库不代验。
+- 目标表字段是代码里的固定契约；加字段需要改代码和迁移，不在页面上随手改。
+- 未做多表 join、公式计算、任意脚本执行；这些不在本产品范围内。
 
-以下为本机实跑、Playwright + Chrome 无头截图的真实页面，不是效果图：
+## 作者与许可
 
-![工作台 1280](assets/shots/column-map-workbench-1280.png)
+大钊 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 17382987315
 
-![结果 390](assets/shots/column-map-result-390.png)
-
-![工作台 360](assets/shots/column-map-workbench-360.png)
-
-- 桌面工作台 1280、平板 768、手机 390 / 360 均已跑主流程。
-- 结果页、设置页各有一张手机截图，导出与设置保存由测试覆盖。
-- 全部截图见 `assets/shots/`。
+MIT License，见 [LICENSE](LICENSE)。

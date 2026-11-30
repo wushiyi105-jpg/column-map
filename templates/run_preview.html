@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}试跑结果 · {{ mapping.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">试跑 · 前 {{ preview.result.total_rows }} 行</span>
+      <h1>哪些值能过，哪些被挡住</h1>
+      <p class="lede">{{ source_name or mapping.source_name }} · revision {{ mapping.revision }}。通过 {{ preview.result.pass_rows }} 行，有问题 {{ preview.result.issue_rows }} 行（{{ preview.result.issue_count }} 个单元格）。</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn ghost" href="/app/mappings/{{ mapping.id }}/run">换一份源表</a>
+      <form method="post" action="/app/mappings/{{ mapping.id }}/run">
+        <input type="hidden" name="text" value="{{ text }}">
+        <input type="hidden" name="source_name" value="{{ source_name }}">
+        <button class="btn" type="submit">就按这份跑全部</button>
+      </form>
+    </div>
+  </div>
+
+  <section class="metrics">
+    <div class="metric"><span>试跑行数</span><b>{{ preview.result.total_rows }}</b><em>只读前 5 行</em></div>
+    <div class="metric good"><span>能通过</span><b>{{ preview.result.pass_rows }}</b><em>整行无错</em></div>
+    <div class="metric bad"><span>被挡住</span><b>{{ preview.result.issue_rows }}</b><em>{{ preview.result.issue_count }} 个单元格</em></div>
+    <div class="metric"><span>接线</span><b>{{ preview.rules|length }}</b><em>{{ mapping.schema.name }}</em></div>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="eyebrow">逐单元格</span><h2>试跑明细</h2></div><span class="pill info">原表行号照抄</span></div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>原表行</th><th>整行</th>{% for rule in preview.rules %}<th>{{ rule.label }}<br><span class="mono">{{ rule.source }}</span></th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in preview.rows %}
+          <tr id="row-{{ row.source_row }}">
+            <td class="rowno">{{ row.source_row }}</td>
+            <td>{% if row.ok %}<span class="pill ok">通过</span>{% else %}<span class="pill bad">挡住</span>{% endif %}</td>
+            {% for cell in row.cells %}
+            <td>
+              {% if cell.ok %}
+              <span>{{ cell.value if cell.value != '' else '（空）' }}</span>
+              {% else %}
+              <span class="pill bad">{{ cell.message }}</span>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="fine" style="margin-top:8px">红色单元格不会进入目标表；运行全部后，它们会连同错误码、原值和说明写进错误 CSV。</p>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <div class="panelhead"><div><span class="eyebrow">被挡住时怎么改</span><h2>先看错误码，再改参数</h2></div></div>
+    <ul class="checklist">
+      <li><code>date_ambiguous</code>：05/06/2026 这种，去编辑页把 format 从 auto 改成 mdy 或 dmy。</li>
+      <li><code>date_invalid</code> / <code>date_empty</code>：源值本身有问题，回到源表修，或在目标表里允许该字段为空（仅非必填）。</li>
+      <li><code>enum_unknown</code>：枚举表没覆盖这个值，补 <code>map=原值:目标值</code>，不要放宽成任意值。</li>
+      <li><code>unit_invalid</code> / <code>int_invalid</code>：确认列名和单位；「金额(分)」应使用 unit factor=0.01。</li>
+    </ul>
+  </section>
+</main>
+{% endblock %}

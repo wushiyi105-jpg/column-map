@@ -1,0 +1,7 @@
+﻿行号,目标字段,错误码,原始值,说明
+4,birthday,date_ambiguous,05/06/2026,日期有歧义：05/06/2026；在映射里把格式设为 mdy 或 dmy
+4,mobile,required_empty,,必填字段「手机号」为空
+5,birthday,date_invalid,2026-13-40,日期不存在：2026-13-40
+7,tier,enum_unknown,钻石,枚举值不在映射表：钻石（已知 金卡、银卡、普通）
+10,amount_yuan,unit_invalid,abc00,不是数字：abc00
+13,mobile,required_empty,,必填字段「手机号」为空

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}目标表定义 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">目标表定义</span>
+      <h1>目标字段是固定契约</h1>
+      <p class="lede">目标表定义随产品发布，不让你在页面上随手改字段名。要加字段，得改代码和迁移；这样导入下游系统时列名不会漂。</p>
+    </div>
+    <div class="head-actions"><a class="btn ghost" href="/app/mappings">我的映射</a></div>
+  </div>
+
+  <div class="split-layout">
+    {% for schema in schemas %}
+    <section class="panel">
+      <div class="panelhead">
+        <div><span class="eyebrow">{{ schema.id }}</span><h2>{{ schema.name }}</h2></div>
+        <span class="pill info">{{ schema.fields|length }} 个字段</span>
+      </div>
+      <p class="muted" style="margin-top:0">{{ schema.description }}</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>字段</th><th>名称</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+          <tbody>
+            {% for field in schema.fields %}
+            <tr>
+              <td><code>{{ field.name }}</code></td>
+              <td>{{ field.label }}</td>
+              <td>{{ field.kind }}</td>
+              <td>{% if field.required %}<span class="pill bad">必填</span>{% else %}<span class="muted">否</span>{% endif %}</td>
+              <td class="muted">{{ field.hint or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

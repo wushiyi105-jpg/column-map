@@ -1,5 +1,17 @@
 # 变更记录
 
+## 0.1.3 · 2026-11-30
+
+- 工作台重构为「我的映射 → 接线编辑 → 试跑几行 → 错误行详情 → 运行历史与下载」。落地页、当前映射、映射详情、编辑、运行表单、试跑预览、运行结果、运行历史全部重写。
+- 领域层新增 `SourceTable`（保留原始行号、重复表头改名、列数不齐说明）、白名单转换、统一单元格判定与运行器；删除旧 `_base/engine/reconcile` 和旧 `records` 页面。
+- 固定转换：日期（auto/ymd/mdy/dmy，歧义必须显式指定）、日期时间、整数、小数、单位换算（分→元，ROUND_HALF_UP）、枚举映射、按分隔符拆分；参数在保存时逐项校验，不执行用户代码。
+- 运行与映射版本解耦：`mapping_revisions` 保存每次配方，`runs` 固定引用运行时的 revision、源表 SHA 与输出 SHA；同输入同版本两次运行输出一致。
+- 问题行精确到原表行号与目标字段，错误 CSV 列为行号/目标字段/错误码/原始值/说明；目标 CSV 只含整行通过的数据。
+- SQLite 新增 `schemas/mappings/mapping_revisions/runs/run_rows/row_issues/assistant_drafts` 七张表，Alembic `0002`；旧 v0.1.1 `records` 库无论有无版本表都能升级且保留旧数据。
+- 导入支持 UTF-8/GB18030、BOM、重复表头改名（电话/电话#2）、空行跳过、列数不齐提示；12 行联系人种子覆盖两种日期格式、歧义日期、非法日期、未知枚举、空必填与按分金额。
+- 编辑保存使用 `base_revision` 乐观锁，过期提交返回 409；AI 助手草稿只回填真实表头，日期格式和金额单位由用户确认。
+- 新增 32 个测试（领域/源表/运行器/Web/助手/CLI）、覆盖率门槛 75%、迁移核对、真实样例导出、24 张 Playwright 截图与操作 GIF；新增 Dockerfile、CI 的 checks / ui-evidence / docker 三个 job。
+
 ## 0.1.1 · 2026-11-29
 
 - 新增独立模型设置页 `/app/settings/ai`：OpenAI 兼容 Base URL、模型名、Key；Key 以 Fernet 密文本机保存，页面只显示末四位。

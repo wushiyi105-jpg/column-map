@@ -10,3 +10,8 @@ data/settings.json
 dist/
 build/
 screenshots/
+.coverage
+coverage.xml
+pytest.xml
+pytest.log
+artifacts/

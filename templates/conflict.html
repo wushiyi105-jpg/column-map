@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}版本冲突 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">409 · 版本冲突</span>
+      <h1>这份映射在你编辑时已经被改过</h1>
+      <p class="lede">你基于 revision {{ mapping.revision }} 提交，但当前已经是 revision {{ stale_revision }}。为避免覆盖别人的修改，这次没有保存。</p>
+    </div>
+    <div class="head-actions"><a class="btn ghost" href="/app/mappings/{{ mapping.id }}">看当前版本</a></div>
+  </div>
+
+  <div class="notice warn">先对比当前接线，再决定是重新编辑，还是只改自己那一部分。直接覆盖会让旧运行和当前配方对不上。</div>
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="eyebrow">当前 revision {{ stale_revision }}</span><h2>{{ current.name if current else mapping.name }}</h2></div></div>
+    {% if current %}
+    <div class="wiring" style="border-top:1px solid var(--line)">
+      {% for rule in current.rule_views %}
+      <div class="wire">
+        <div class="wire-src"><code>{{ rule.source }}</code></div>
+        <div class="wire-op"><span class="chip">{{ rule.describe }}</span><span class="arrow">→</span></div>
+        <div class="wire-dst"><b>{{ rule.label }}</b><span class="sub">{{ rule.target }}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="form-actions">
+      <a class="btn" href="/app/mappings/{{ mapping.id }}/edit">基于当前版本重新编辑</a>
+      <a class="btn ghost" href="/app/mappings/{{ mapping.id }}">先看版本记录</a>
+    </div>
+  </section>
+</main>
+{% endblock %}

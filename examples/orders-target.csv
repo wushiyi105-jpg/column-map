@@ -1,0 +1,4 @@
+﻿order_id,order_date,amount_yuan,status
+SO-2601,2026-11-01 10:20,2599.00,paid
+SO-2602,2026-11-02,880.00,pending
+SO-2604,2026-11-04,159.00,cancelled

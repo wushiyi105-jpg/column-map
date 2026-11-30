@@ -1,23 +1,67 @@
 {% extends "base.html" %}
-{% block title %}{{ p.name }} · {{ p.kicker }}{% endblock %}
+{% block title %}{{ p.name }} · {{ p.cn }}{% endblock %}
 {% block body %}
 <main class="landing">
   <section class="hero">
     <span class="rule">{{ p.kicker }}</span>
-    <h1>{{ p.headline }}</h1>
+    <h1>{% for line in p.headline_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</h1>
     <p class="deck">{{ p.deck }}</p>
-    <div class="steps">{% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}</div>
-    <div class="cta-row"><a class="btn" href="/app">{{ p.action }}</a><a class="btn ghost" href="/app">打开工作台</a></div>
+    <div class="steps">
+      {% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}
+    </div>
+    <div class="cta-row">
+      <a class="btn" href="/app">{{ p.action }}</a>
+      <a class="btn ghost" href="/app/imports/new">导入一份新源表</a>
+    </div>
+    <p class="fine" style="margin-top:14px">CSV 只在本机处理；映射配方、运行输出和错误行都写进本地 SQLite，可随时重跑复核。</p>
   </section>
-  <section class="proof">
-    <span class="eyebrow">真实样例的结果</span>
-    <h2>{{ sample.title }}</h2>
-    <p>{{ sample.summary }}</p>
-    <div class="metrics">{% for m in sample.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
-    {% for section in sample.sections[:1] %}
-      <div class="mini-table"><table><thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-    {% endfor %}
-    <p class="fine">这是本地种子数据的实际输出，不是效果图。</p>
+
+  <aside class="proof">
+    {% if sample %}
+    <div class="proof-head">
+      <div><span class="eyebrow">最近一次真实运行</span><h2>{{ sample.mapping_name }}</h2></div>
+      <span class="pill info">revision {{ sample.mapping_revision }}</span>
+    </div>
+    <div class="runstrip">
+      <div><span>源表行</span><b>{{ sample.row_count }}</b></div>
+      <div><span>转成目标行</span><b>{{ sample.pass_count }}</b></div>
+      <div><span>问题行</span><b>{{ sample.issue_count }}</b></div>
+    </div>
+    <p class="muted" style="margin:0 0 8px">{{ sample.source_name }} · {{ sample.schema_name }} · 输出 SHA <span class="mono">{{ sample.output_sha256[:12] }}…</span></p>
+    <div class="wiring" style="border-top:1px solid var(--line)">
+      {% for rule in sample.rule_views[:4] %}
+      <div class="wire">
+        <div class="wire-src"><code>{{ rule.source }}</code></div>
+        <div class="wire-op"><span class="chip">{{ rule.describe }}</span><span class="arrow">→</span></div>
+        <div class="wire-dst"><b>{{ rule.label }}</b><span class="sub">{{ rule.target }}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="fine" style="margin-top:10px"><a class="textlink" href="/app/runs/{{ sample.id }}">打开这次运行 →</a></p>
+    {% else %}
+    <h2>还没有运行记录</h2>
+    <p class="muted">先导入一份源表，接好源列和目标列，再运行。</p>
+    {% endif %}
+  </aside>
+
+  {% if sample and sample.rows %}
+  <section class="sample-preview panel">
+    <div class="panelhead">
+      <div><span class="eyebrow">目标 CSV · 前 5 行</span><h2>转出来的表长这样</h2></div>
+      <span class="pill ok">只含通过校验的行</span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>{% for field in sample.fields %}<th>{{ field.label }}<br><span class="mono">{{ field.name }}</span></th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in sample.rows[:5] %}
+          <tr>{% for field in sample.fields %}<td>{{ row[field.name] }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="fine">未通过的行不会混进目标表；它们连同原表行号、目标字段和错误码单独导出。</p>
   </section>
+  {% endif %}
 </main>
 {% endblock %}

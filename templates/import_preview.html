@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}预览源表 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">解析结果</span>
+      <h1>表头认出来了，确认目标表</h1>
+      <p class="lede">{{ source_name or '粘贴的 CSV' }} · {{ row_count }} 个数据行 · {{ headers|length }} 列。下面只显示前 5 行，创建映射时会保留原始文本，随后在编辑页逐列接线。</p>
+    </div>
+    <div class="head-actions"><a class="btn ghost" href="/app/imports/new">换一份</a></div>
+  </div>
+
+  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+  {% if duplicates %}
+  <div class="notice warn">
+    <b>发现重复表头：</b>
+    {% for item in duplicates %}{{ item.header }} 出现 {{ item.count }} 次，改名为 {{ item.names|join('、') }}{% if not loop.last %}；{% endif %}{% endfor %}。
+    接线时请选清楚要哪一列，系统不会替你合并。
+  </div>
+  {% endif %}
+  {% if notes %}
+  <div class="notice info"><b>解析备注：</b>{% for note in notes %}{{ note }}{% if not loop.last %}；{% endif %}{% endfor %}</div>
+  {% endif %}
+
+  <div class="split-layout">
+    <section class="panel">
+      <div class="panelhead"><div><span class="eyebrow">前 5 行</span><h2>源表原样</h2></div><span class="pill info">{{ row_count }} 行</span></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>原表行</th>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr><td class="rowno">{{ source_rows[loop.index0] }}</td>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="fine" style="margin-top:8px">原始文本会随映射保存为样本；运行的时候可以换新文件，只要表头对得上。</p>
+    </section>
+
+    <aside class="panel side-panel">
+      <div class="panelhead"><div><span class="eyebrow">建映射</span><h2>选目标表并继续</h2></div></div>
+      <form method="post" action="/app/mappings">
+        <input type="hidden" name="text" value="{{ text }}">
+        <input type="hidden" name="source_name" value="{{ source_name }}">
+        <label class="field"><span>映射名称</span><input name="name" value="{{ name or source_name or '新映射' }}" maxlength="120" required></label>
+        <label class="field"><span>目标表</span>
+          <select name="schema_id">
+            {% for schema in schemas %}<option value="{{ schema.id }}" {% if schema.id == schema_id %}selected{% endif %}>{{ schema.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="btn" type="submit">创建映射并接线</button>
+      </form>
+      <p class="fine" style="margin-top:10px">创建后先进入「编辑映射」：系统按表头给一版建议接线，你可以改源列、转换和参数，再保存。</p>
+      <div class="chips" style="margin-top:12px">
+        {% for header in headers %}<span class="chip-static {% if '#' in header %}dup{% endif %}">{{ header }}</span>{% endfor %}
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

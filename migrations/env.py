@@ -11,7 +11,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 DB = Path(__file__).resolve().parents[1] / "data" / "column-map.db"
-config.set_main_option("sqlalchemy.url", f"sqlite:///{DB}")
+if not config.get_main_option("sqlalchemy.url"):
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{DB}")
 target_metadata = Base.metadata
 
 

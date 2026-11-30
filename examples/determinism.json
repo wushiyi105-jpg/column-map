@@ -1,0 +1,32 @@
+{
+  "product": "column-map",
+  "version": "0.1.3",
+  "totals": {
+    "mapping_count": 2,
+    "run_count": 6,
+    "rows": 48,
+    "pass": 30,
+    "issues": 21
+  },
+  "runs": {
+    "contacts": {
+      "run": "run-261130-a",
+      "mapping": "联系人导入 · 每月 CRM",
+      "revision": 1,
+      "rows": 12,
+      "pass": 7,
+      "issues": 6,
+      "output_sha256": "3888ccd6b39e2c2650ea9269d57f80cc1f3d710a486b192b11121bd1cae41ff9"
+    },
+    "orders": {
+      "run": "run-261130-b",
+      "mapping": "订单导出 · 财务月结",
+      "revision": 1,
+      "rows": 4,
+      "pass": 3,
+      "issues": 1,
+      "output_sha256": "9f556eeb5710f05e3f4ea29ad079a7e3a131908114ff1d059968e6694396187e"
+    }
+  },
+  "determinism": "same source + same revision => same output_sha256 (verified twice per mapping)"
+}

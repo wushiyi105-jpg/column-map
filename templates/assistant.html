@@ -1,65 +1,68 @@
 {% extends "base.html" %}
 {% block title %}AI 助手 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">AI 助手 · 只填字段，不代替提交</p>
-  <h1>让 AI 先整理，再核对提交。</h1>
-  <p class="lede">模型只从你给的原文里提字段；每条都标“待确认”，保存仍走原来的校验。没有配置模型时不会用本地规则假装 AI。</p>
-</section>
-
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>模型状态</h2><a class="textlink" href="/app/settings/ai">模型设置</a></div>
-    {% if ai.configured %}
-      <p class="status ok">已配置 · {{ ai.model }}{% if ai.verified %} · 已验证{% else %} · 待验证{% endif %}</p>
-      <p class="muted">Key：{{ ai.key_mask }}；保存不触发请求。</p>
-    {% else %}
-      <p class="status warn">尚未保存完整的 Base URL、模型名和 Key</p>
-      <p class="muted">先到模型设置保存并测试连接；也可以手动填写。</p>
-    {% endif %}
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-  </article>
-
-  <article class="card">
-    <div class="cardhead"><h2>粘贴原文</h2><button class="btn ghost" type="button" id="fill-ai-sample">填入样例</button></div>
-    <form method="post" action="/app/assistant">
-      <label>原文
-        <textarea name="text" rows="9" placeholder="把订单、清单、备注或邮件原文粘在这里">{{ text }}</textarea>
-      </label>
-      <input type="hidden" name="sample" value="" id="ai-sample-value">
-      <div class="actionline">
-        <button class="btn" type="submit">提取字段</button>
-        <button class="btn ghost" type="button" id="fill-ai-blank">手动填写</button>
-      </div>
-    </form>
-  </article>
-</section>
-
-{% if proposal %}
-<section class="card">
-  <div class="cardhead"><h2>候选字段</h2><span class="pill warn">{{ proposal.summary }}</span></div>
-  <p class="muted">全部候选都需你核对；可直接回填后修改。模型不会自动保存。</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>字段</th><th>候选值</th><th>状态</th><th>来源</th></tr></thead>
-    <tbody>
-    {% for item in proposal.field_proposals %}
-      <tr><td>{{ item.label }}<br><span class="muted">{{ item.field }}</span></td><td><pre class="inline">{{ item.value }}</pre></td><td><span class="pill warn">{{ item.status }}</span></td><td>{{ item.source }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% if proposal.missing %}<div class="notice warn"><b>待确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
-  <div class="actionline">
-    <a class="btn" href="/app?draft={{ draft_id }}">回填到表单核对</a>
-    <a class="btn ghost" href="/app">手动填写</a>
+<main class="shell narrow">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">AI 助手 · 只给候选，不代替保存</span>
+      <h1>把源表贴进来，让助手先猜一版接线</h1>
+      <p class="lede">助手只做两件事：从真实表头里挑源列，给日期格式和金额单位一个候选。它不能创建映射、不能运行、不能改必填规则；所有候选都要回到编辑页由你确认。</p>
+    </div>
+    <div class="head-actions"><a class="btn ghost" href="/app/settings/ai">模型设置</a></div>
   </div>
-</section>
-{% endif %}
-<script>
-const AI_SAMPLE = {{ p.sample | tojson }};
-document.getElementById('fill-ai-sample')?.addEventListener('click', () => {
-  const text = Object.entries(AI_SAMPLE).map(([k, v]) => `${k}: ${v}`).join('\n\n');
-  document.querySelector('textarea[name="text"]').value = text;
-});
-document.getElementById('fill-ai-blank')?.addEventListener('click', () => { location.href = '/app'; });
-</script>
+
+  {% if not ai.configured %}<div class="notice warn">还没有配置模型。先到 <a href="/app/settings/ai">模型设置</a> 填 Base URL、模型名和 Key；不配置也能手工接线。</div>{% endif %}
+  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+  <div class="split-layout">
+    <section class="panel">
+      <form method="post" action="/app/assistant">
+        <label class="field"><span>要应用到哪份映射</span>
+          <select name="mapping_id">
+            <option value="{{ mapping_id }}">当前：{{ mapping_id }}</option>
+            <option value="m-contacts">m-contacts · 联系人导入</option>
+            <option value="m-orders">m-orders · 订单导出</option>
+          </select>
+        </label>
+        <label class="field"><span>源表（含表头）</span><textarea name="text" rows="12" spellcheck="false" placeholder="姓名,电话,生日,地址,金额,等级&#10;张三,13800000000,2026/01/02,四川省-成都市,128000,金卡">{{ text }}</textarea></label>
+        <div class="form-actions">
+          <button class="btn" type="submit">让助手给候选</button>
+          <a class="btn ghost" href="/app/mappings/{{ mapping_id }}/edit">直接手工接线</a>
+        </div>
+      </form>
+    </section>
+
+    <aside class="panel side-panel">
+      <div class="panelhead"><div><span class="eyebrow">边界</span><h2>助手不做什么</h2></div></div>
+      <ul class="checklist">
+        <li>不执行任何转换；转换只在运行时由白名单函数做。</li>
+        <li>不猜单位：金额列名没写「分/元」时，留给你确认。</li>
+        <li>不处理歧义日期：遇到 05/06/2026 会在 notes 里提示你选 mdy 或 dmy。</li>
+        <li>不覆盖已保存的映射；草稿只在编辑页回填，保存才产生新 revision。</li>
+      </ul>
+    </aside>
+  </div>
+
+  {% if proposal %}
+  <section class="panel" style="margin-top:16px">
+    <div class="panelhead">
+      <div><span class="eyebrow">草稿 {{ draft_id }}</span><h2>助手给出 {{ proposal.fields|length }} 个候选</h2></div>
+      <a class="btn mini" href="/app/mappings/{{ mapping_id }}/edit?draft={{ draft_id }}">带着草稿去编辑</a>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>目标字段</th><th>候选源列</th><th>说明</th></tr></thead>
+        <tbody>
+          {% for key, value in proposal.fields.items() %}
+          <tr><td><code>{{ key }}</code></td><td>{{ value }}</td><td class="muted">{{ '日期格式' if key == 'date_format' else ('金额单位' if key == 'amount_unit' else '源列名') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if proposal.missing %}<div class="notice warn" style="margin-top:12px">没找到的字段：{{ proposal.missing|join('、') }}。这些需要你手工选源列。</div>{% endif %}
+    {% if proposal.notes %}<div class="notice info" style="margin-top:12px">{% for note in proposal.notes %}{{ note }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+    <p class="fine">回填时只接受真实存在的表头；日期格式和金额单位会改到对应字段的参数上，其它字段保持你原来的选择。</p>
+  </section>
+  {% endif %}
+</main>
 {% endblock %}

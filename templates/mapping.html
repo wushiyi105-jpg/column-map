@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ mapping.name }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">映射 · {{ mapping.schema.name if mapping.schema else '' }}</span>
+      <h1>{{ mapping.name }}</h1>
+      <p class="lede">源表 {{ mapping.source_name }}，{{ mapping.headers|length }} 列；当前 revision {{ mapping.revision }}，{{ mapping.rule_views|length }} 条接线。<span class="mono">{{ mapping.id }}</span></p>
+    </div>
+    <div class="head-actions">
+      <a class="btn ghost" href="/app/mappings">返回列表</a>
+      <a class="btn ghost" href="/app/mappings/{{ mapping.id }}/edit">编辑（出新版本）</a>
+      <a class="btn" href="/app/mappings/{{ mapping.id }}/run">运行</a>
+    </div>
+  </div>
+
+  <section class="metrics">
+    <div class="metric"><span>当前版本</span><b>r{{ mapping.revision }}</b><em>{{ mapping.revisions|length }} 个版本</em></div>
+    <div class="metric"><span>接线</span><b>{{ mapping.rule_views|length }}</b><em>目标字段 {{ mapping.schema.fields|length if mapping.schema else 0 }} 个</em></div>
+    <div class="metric"><span>运行次数</span><b>{{ runs|length }}</b><em>最近 {{ runs[0].created_at[:10] if runs else '—' }}</em></div>
+    <div class="metric {{ 'bad' if runs and runs[0].issue_count else 'good' }}"><span>最近问题</span><b>{{ runs[0].issue_count if runs else 0 }}</b><em>条错误</em></div>
+  </section>
+
+  <div class="split-layout">
+    <div>
+      <section class="panel">
+        <div class="panelhead"><div><span class="eyebrow">当前接线</span><h2>源列 → 转换 → 目标列</h2></div></div>
+        <div class="wireboard-cap"><span>源 CSV 列</span><span>固定转换</span><span>目标字段</span></div>
+        <div class="wiring">
+          {% for rule in mapping.rule_views %}
+          <div class="wire">
+            <div class="wire-src"><code>{{ rule.source }}</code></div>
+            <div class="wire-op"><span class="chip">{{ rule.describe }}</span><span class="arrow">→</span></div>
+            <div class="wire-dst"><b>{{ rule.label }}</b><span class="sub">{{ rule.target }} · {{ rule.transform }}{% if rule.params %} · {{ rule.params|tojson }}{% endif %}</span></div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if mapping.schema and mapping.field_views|rejectattr('mapped')|list %}
+        <p class="fine" style="margin:10px 0 0">尚未接线的目标字段：{% for field in mapping.field_views|rejectattr('mapped') %}{{ field.label }}{% if field.required %}（必填）{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}。</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead"><div><span class="eyebrow">运行历史</span><h2>每次跑的是哪个版本</h2></div><a class="textlink" href="/app/runs">全部运行 →</a></div>
+        {% if runs %}
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>运行</th><th>版本</th><th class="num">行数</th><th class="num">通过</th><th class="num">问题</th><th>时间</th></tr></thead>
+            <tbody>
+              {% for item in runs %}
+              <tr>
+                <td><a href="/app/runs/{{ item.id }}">{{ item.id }}</a><br><span class="muted">{{ item.source_name }}</span></td>
+                <td>r{{ item.mapping_revision }}</td>
+                <td class="num">{{ item.row_count }}</td>
+                <td class="num">{{ item.pass_count }}</td>
+                <td class="num">{{ item.issue_count }}</td>
+                <td class="nowrap">{{ item.created_at[:16].replace('T',' ') }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="empty">这份映射还没跑过。运行一次后，这里会留下源表 SHA、输出 SHA 和问题行。</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside>
+      <section class="panel side-panel">
+        <div class="panelhead"><div><span class="eyebrow">版本记录</span><h2>配方改过什么</h2></div></div>
+        <div class="run-list">
+          {% for rev in mapping.revisions %}
+          <div class="run-row" style="grid-template-columns:1fr auto">
+            <b>revision {{ rev.revision }}{% if rev.revision == mapping.revision %} · 当前{% endif %}</b>
+            <span class="num">{{ rev.rule_count }} 条</span>
+            <span class="meta">{{ rev.note or '没有备注' }} · {{ rev.created_at[:16].replace('T',' ') }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="fine" style="margin-top:10px">历史运行固定引用当时的 revision；改映射不会改写旧输出。</p>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panelhead"><div><span class="eyebrow">源表样本</span><h2>存下来的原始片段</h2></div></div>
+        {% if mapping.sample_text %}
+        <pre class="mono" style="max-height:220px;overflow:auto;margin:0;font-size:11px">{{ mapping.sample_text[:1200] }}</pre>
+        {% else %}
+        <p class="empty">没有保存源表样本。</p>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+</main>
+{% endblock %}

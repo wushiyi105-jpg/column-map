@@ -1,8 +1,26 @@
 {% extends "base.html" %}
-{% block title %}个人主页 · {{ p.name }}{% endblock %}
+{% block title %}本机信息 · {{ p.name }}{% endblock %}
 {% block body %}
 <main class="shell narrow">
-  <section class="hero small"><span class="rule">个人主页</span><h1>{{ settings.display_name }}</h1><p class="deck">本机身份。只有自己能打开这份记录与设置。</p></section>
-  <section class="pad"><label class="kv"><b>身份</b><span>{{ settings.display_name }}</span></label><label class="kv"><b>默认单位</b><span>{{ settings.unit }}</span></label><a class="btn ghost" href="/app/settings">编辑设置</a></section>
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">本机身份</span>
+      <h1>{{ settings.display_name }}</h1>
+      <p class="lede">这是单机工具，没有账号系统；映射、运行、输出和设置都在本机数据库与数据目录里。</p>
+    </div>
+    <div class="head-actions"><a class="btn ghost" href="/app/settings">设置</a></div>
+  </div>
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="eyebrow">工作方式</span><h2>你的数据在哪</h2></div></div>
+    <dl class="kv">
+      <dt>显示名称</dt><dd>{{ settings.display_name }}</dd>
+      <dt>计数单位</dt><dd>{{ settings.unit }}</dd>
+      <dt>数据库</dt><dd>默认 <code>data/column-map.db</code>，可用 <code>COLUMN_MAP_DB</code> 指向别处</dd>
+      <dt>设置文件</dt><dd>默认 <code>data/settings.json</code>，Key 用 <code>data/.settings.key</code> 或 <code>COLUMN_MAP_SECRET</code> 加密</dd>
+      <dt>源表</dt><dd>原始 CSV 文本随运行保存在本地数据库，不上传；AI 助手调用时才把粘贴的文本发给模型</dd>
+    </dl>
+    <p class="fine" style="margin-top:12px">备份时同时拷走数据库和设置文件（以及密钥），换机器后才能解开已存的 Key。</p>
+  </section>
 </main>
 {% endblock %}

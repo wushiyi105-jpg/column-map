@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}导入源表 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">导入源表</span>
+      <h1>先把表读进来，再谈怎么接</h1>
+      <p class="lede">上传 CSV 或直接粘贴。表头重复会改名保留（第二个「电话」变成「电话#2」），列数不齐会补空并在下一步提示，不会悄悄丢列。</p>
+    </div>
+  </div>
+
+  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+  <section class="panel">
+    <form method="post" action="/app/imports/preview" enctype="multipart/form-data">
+      <div class="field-grid">
+        <label class="field"><span>给这份映射起名</span><input name="name" placeholder="例如：联系人导入 · 11 月批次" maxlength="120"></label>
+        <label class="field"><span>目标表</span>
+          <select name="schema_id">
+            {% for schema in schemas %}<option value="{{ schema.id }}">{{ schema.name }}（{{ schema.fields|length }} 个字段）</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>源表叫什么</span><input name="source_name" placeholder="例如：crm-contacts-2026-11.csv"></label>
+      <label class="filefield"><span>上传 CSV（UTF-8 或 GB18030）</span><input type="file" name="file" accept=".csv,text/csv"></label>
+      <label class="field"><span>或者直接粘贴 CSV 文本</span><textarea name="text" rows="12" spellcheck="false">{{ text }}</textarea></label>
+      <div class="form-actions">
+        <button class="btn" type="submit">解析表头并预览</button>
+        <a class="btn ghost" href="/app">回工作台</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <div class="panelhead"><div><span class="eyebrow">能读到什么</span><h2>解析规则</h2></div></div>
+    <ul class="checklist">
+      <li>去 BOM、跳过全空行；原表行号从 1 开始计（表头是第 1 行）。</li>
+      <li>重复表头按出现顺序改名：电话、电话#2、电话#3，并在预览里标出来。</li>
+      <li>某行列数少于表头就补空，多于表头记一条备注；两种都会在预览里说明。</li>
+    </ul>
+  </section>
+</main>
+{% endblock %}

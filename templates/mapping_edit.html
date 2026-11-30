@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}编辑映射 · {{ mapping.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">编辑映射 · 当前 revision {{ mapping.revision }}</span>
+      <h1>把源列接到目标列上</h1>
+      <p class="lede">保存后会生成 revision {{ mapping.revision + 1 }}，旧版本和旧运行不回改。留空的目标字段不会出现在输出里，但必填字段必须接上。</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn ghost" href="/app/mappings/{{ mapping.id }}">取消</a>
+    </div>
+  </div>
+
+  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+  {% if mapping.draft_applied %}
+  <div class="notice info">已回填 AI 助手草稿 <span class="mono">{{ mapping.draft_id }}</span>：只填入识别到的真实表头；日期格式或金额单位仍需你确认后保存。</div>
+  {% endif %}
+
+  <section class="panel">
+    <div class="panelhead">
+      <div><span class="eyebrow">{{ mapping.schema.name if mapping.schema else '' }}</span><h2>接线编辑</h2></div>
+      <span class="pill info">源表 {{ mapping.source_name }}</span>
+    </div>
+    <form method="post" action="/app/mappings/{{ mapping.id }}">
+      <input type="hidden" name="base_revision" value="{{ mapping.revision }}">
+      <div class="field-grid">
+        <label class="field"><span>映射名称</span><input name="name" value="{{ mapping.name }}" maxlength="120" required></label>
+        <label class="field"><span>这一版改了什么（备注）</span><input name="note" placeholder="例如：把生日固定为 mdy，金额按分换算" maxlength="240"></label>
+      </div>
+
+      <div class="editrow" style="border-top:1px solid var(--line);padding-top:8px">
+        <div class="tfield"><b>目标字段</b><span>类型 / 说明</span></div>
+        <div><label>源列</label></div>
+        <div><label>转换</label></div>
+        <div><label>参数</label></div>
+      </div>
+      {% for field in mapping.field_views %}
+      {% set rule = (mapping.rule_views|selectattr('target','equalto',field.name)|list|first) %}
+      <div class="editrow">
+        <div class="tfield">
+          <b>{{ field.label }}{% if field.required %}<span class="req">必填</span>{% endif %}</b>
+          <span>{{ field.name }} · {{ field.kind }}{% if field.hint %} · {{ field.hint }}{% endif %}</span>
+        </div>
+        <div>
+          <label class="sr-only" for="source__{{ field.name }}">源列 {{ field.label }}</label>
+          <select id="source__{{ field.name }}" name="source__{{ field.name }}">
+            <option value="">— 不接入 —</option>
+            {% for header in mapping.headers %}
+            <option value="{{ header }}" {% if rule and rule.source == header %}selected{% endif %}>{{ header }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="sr-only" for="transform__{{ field.name }}">转换 {{ field.label }}</label>
+          <select id="transform__{{ field.name }}" name="transform__{{ field.name }}">
+            {% for item in mapping.transforms %}
+            <option value="{{ item.value }}" {% if rule and rule.transform == item.value %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="sr-only" for="params__{{ field.name }}">参数 {{ field.label }}</label>
+          <input id="params__{{ field.name }}" name="params__{{ field.name }}" value="{{ rule.params_raw if rule else '' }}" placeholder="{{ field.placeholder if field.placeholder else '可留空；如 format=mdy' }}">
+          <p class="params-hint">date: format=auto|ymd|mdy|dmy · unit: factor=0.01; decimals=2 · enum: map=金卡:A|银卡:B · split: sep=-; index=1</p>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="form-actions">
+        <button class="btn" type="submit">保存为 revision {{ mapping.revision + 1 }}</button>
+        <a class="btn ghost" href="/app/mappings/{{ mapping.id }}/run">先去试跑几行</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <div class="panelhead"><div><span class="eyebrow">固定转换</span><h2>这里没有自由脚本</h2></div></div>
+    <p class="muted" style="margin:0">所有转换都是白名单函数：去空格、大小写、日期、整数、小数、单位换算、枚举映射、按分隔符拆列。参数写错会在保存或运行时直接报出来，不会执行用户输入的代码。</p>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var hints = {
+    trim: '', upper: '', lower: '',
+    date: 'format=auto（遇到 05/06/2026 这类歧义要显式换成 mdy 或 dmy）',
+    datetime: 'format=auto',
+    int: '可留空；千分位会自动去掉',
+    decimal: 'decimals=2（默认两位）',
+    unit: 'factor=0.01; decimals=2（分 → 元）',
+    enum: 'map=金卡:A|银卡:B|普通:C',
+    split: 'sep=-; index=0; strip=true（地址拆省/市）'
+  };
+  document.querySelectorAll('.editrow select[id^="transform__"]').forEach(function(sel){
+    sel.addEventListener('change', function(){
+      var target = document.getElementById('params__' + sel.id.slice('transform__'.length));
+      if (target) target.placeholder = hints[sel.value] || '可留空';
+    });
+  });
+})();
+</script>
+{% endblock %}

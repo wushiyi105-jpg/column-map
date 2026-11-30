@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}我的映射 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">我的映射</span>
+      <h1>每张源表，配一份能回看的配方</h1>
+      <p class="lede">映射存的是「哪个源列、经过什么固定转换、落到哪个目标字段」，以及每次保存的版本。修改会新增 revision，旧运行仍指向旧版本。</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn ghost" href="/app/imports/new">导入新源表</a>
+      <a class="btn" href="/app/mappings">刷新</a>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="panelhead"><div><span class="eyebrow">{{ mappings|length }} 份映射</span><h2>全部映射</h2></div><a class="textlink" href="/app/schemas">查看目标表定义 →</a></div>
+    {% if mappings %}
+    <div class="mapping-list">
+      {% for item in mappings %}
+      <a class="mapping-card" href="/app/mappings/{{ item.id }}">
+        <div>
+          <span class="pill info">{{ item.schema.name if item.schema else '无目标表' }}</span>
+          <h3>{{ item.name }}</h3>
+          <p class="muted" style="margin:0">源表 {{ item.source_name }} · {{ item.headers|length }} 列 → {{ item.rule_views|length }} 个字段 · revision {{ item.revision }}</p>
+          <p class="fine" style="margin:4px 0 0">最近更新 {{ item.updated_at[:16].replace('T',' ') }}{% if item.revisions %} · {{ item.revisions|length }} 个版本{% endif %}</p>
+        </div>
+        <div class="mapping-numbers">
+          <div><em>最近行数</em><b>{{ item.latest_run.row_count if item.latest_run else '—' }}</b></div>
+          <div><em>通过</em><b>{{ item.latest_run.pass_count if item.latest_run else '—' }}</b></div>
+          <div class="{{ 'bad' if item.latest_run and item.latest_run.issue_count else '' }}"><em>问题</em><b>{{ item.latest_run.issue_count if item.latest_run else '—' }}</b></div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><h3>还没有映射</h3><p>导入一份 CSV，系统会按表头给出第一版接线，你再逐列改。</p><a class="btn" href="/app/imports/new">导入源表</a></div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
