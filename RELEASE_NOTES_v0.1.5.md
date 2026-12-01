@@ -10,8 +10,9 @@
 
 ## 验证
 
-- 本机 34/34、coverage 80.10%、ruff、mypy 22 源文件 0 问题。
-- 迁移检查覆盖空库、带版本旧库、不带版本旧库。
+- 代码提交 `1b733a9ae4a87eccfffad17abc3566ecd167dac0`；master CI `46685265101` 四 job 全 success。
+- CI 34/34、coverage 78.15%（本地 80.10%）、ruff、mypy 22 源文件 0 问题；迁移三种库、真实样例导出、CLI smoke 通过。
+- GHCR `column-map:0.1.5` digest `sha256:95a3625f8025984bc82680f71da632935b251d7b4102a5b26fa2b99999ee3f73`；容器 `/health` 返回 version 0.1.5。
 - 设置文件与页面值一致；桌面与手机无横向溢出。
 
 ## 边界
