@@ -1,5 +1,20 @@
 # UI 证据
 
+## v0.1.5 设置页（同提交）
+
+本机真实服务 + Playwright + Edge 158 headless。4 张截图：
+
+| 文件 | 视口 | 页面 |
+| --- | --- | --- |
+| `assets/shots/column-map-v0.1.5-settings-1280-initial.png` | 1280×900 | 设置初始态，页脚 v0.1.5 |
+| `assets/shots/column-map-v0.1.5-settings-1280-saved.png` | 1280×900 | 保存后，显示“设置已保存” |
+| `assets/shots/column-map-v0.1.5-settings-1280-refreshed.png` | 1280×900 | 去查询串刷新，提示消失、值保留 |
+| `assets/shots/column-map-v0.1.5-settings-390-saved.png` | 390×844 / DPR 2 | 手机保存后，无横向溢出 |
+
+真实表单 POST 303 到 `/app/settings?saved=1`；桌面保存“大钊/列”，手机保存“大钊手机/行”，设置文件与页面一致。逐项检查和哈希见 `assets/evidence/column-map-v0.1.5-settings-ui.json`，4 组全 true。
+
+## v0.1.4（历史）
+
 v0.1.4 的 24 张截图由 `scripts/capture_ui.py` 生成：临时 SQLite、真实 Uvicorn、Playwright Chromium，按 CSS 视口尺寸截取；不是拼接静态稿。页面数据来自种子运行与真实表单提交。
 
 ## 截图清单

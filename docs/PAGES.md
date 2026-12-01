@@ -1,6 +1,6 @@
 # 页面与工作台
 
-v0.1.4 的产品结构，路径以真实 FastAPI 路由为准。页面共用 `templates/base.html` 顶部导航和页脚；除落地页外均落在 `main.shell`。
+v0.1.5 的产品结构，路径以真实 FastAPI 路由为准。页面共用 `templates/base.html` 顶部导航和页脚；除落地页外均落在 `main.shell`。
 
 ## 站点地图
 

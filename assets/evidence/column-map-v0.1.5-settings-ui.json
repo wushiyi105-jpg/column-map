@@ -1,0 +1,94 @@
+{
+  "product": "Column Map",
+  "version": "v0.1.5",
+  "generated_at": "2026-12-01T23:54:45+0800",
+  "browser": {
+    "engine": "Chromium",
+    "channel": "msedge",
+    "version": "158.0.4370.45",
+    "headless": true
+  },
+  "server": "http://127.0.0.1:8135",
+  "device_note": "1280×900 桌面与 390×844/DPR 2 手机均为 Playwright CSS 视口模拟，不是手机真机。",
+  "runtime": {
+    "db": "data\\ui-v015\\column-map-v015.db",
+    "settings": "data\\ui-v015\\settings.json"
+  },
+  "checks": {
+    "desktop_initial": {
+      "footer_has_v015": true,
+      "notice_absent": true,
+      "display_name": "本机用户",
+      "unit": "行",
+      "no_horizontal_overflow": true
+    },
+    "desktop_saved": {
+      "url": "http://127.0.0.1:8135/app/settings?saved=1",
+      "notice": "设置已保存。",
+      "display_name": "大钊",
+      "unit": "列",
+      "settings_file": {
+        "display_name": "大钊",
+        "unit": "列"
+      },
+      "no_horizontal_overflow": true
+    },
+    "desktop_refreshed": {
+      "notice_absent": true,
+      "display_name": "大钊",
+      "unit": "列",
+      "no_horizontal_overflow": true
+    },
+    "mobile_saved": {
+      "url": "http://127.0.0.1:8135/app/settings?saved=1",
+      "notice": "设置已保存。",
+      "display_name": "大钊手机",
+      "unit": "行",
+      "settings_file": {
+        "display_name": "大钊手机",
+        "unit": "行"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "dpr": 2,
+      "no_horizontal_overflow": true,
+      "initial_no_horizontal_overflow": true
+    }
+  },
+  "shots": [
+    {
+      "name": "column-map-v0.1.5-settings-1280-initial.png",
+      "bytes": 51997,
+      "sha256": "24a7d9ddeff8e4120e5235ae662f98ceb22ca5b593a313f10328c3b636634840",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "name": "column-map-v0.1.5-settings-1280-saved.png",
+      "bytes": 52859,
+      "sha256": "b1dbbab6b2c493e8f5e011dbbe528473c3ee51b08de78bd0237f4f2626547cf6",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "name": "column-map-v0.1.5-settings-1280-refreshed.png",
+      "bytes": 51757,
+      "sha256": "e7d9d708305a918617d0603526abef5a6eff5e8fae5f43bb43500f69e74103ce",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "name": "column-map-v0.1.5-settings-390-saved.png",
+      "bytes": 99455,
+      "sha256": "d256f735d6f4add57bc46c01bc38cf8b8563d85dfba7e909f3274fa30742465b",
+      "width": 780,
+      "height": 1688
+    }
+  ],
+  "summary": {
+    "groups": 4,
+    "shots": 4
+  }
+}

@@ -1,6 +1,6 @@
 {
   "product": "column-map",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "mapping": {
     "id": "m-contacts",
     "name": "联系人导入 · 每月 CRM",

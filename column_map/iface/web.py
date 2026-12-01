@@ -504,18 +504,18 @@ def me(request: Request):
 
 
 @app.get("/app/settings")
-def settings_page(request: Request):
+def settings_page(request: Request, saved: int = 0):
     return TEMPLATES.TemplateResponse(
         request,
         "settings.html",
-        {"settings": load_settings(), "ai": settings_store.ai_view()},
+        {"settings": load_settings(), "ai": settings_store.ai_view(), "saved": bool(saved)},
     )
 
 
 @app.post("/app/settings")
 def save_profile(display_name: str = Form("本机用户"), unit: str = Form("行")):
     settings_store.save_profile(display_name, unit)
-    return RedirectResponse("/app/settings", status_code=303)
+    return RedirectResponse("/app/settings?saved=1", status_code=303)
 
 
 @app.get("/app/settings/ai")
@@ -588,7 +588,7 @@ def health():
     latest = data["runs"][0] if data["runs"] else None
     return {
         "status": "ok",
-        "version": "0.1.4",
+        "version": "0.1.5",
         "mappings": data["totals"]["mapping_count"],
         "runs": data["totals"]["run_count"],
         "last_run_rows": latest["row_count"] if latest else 0,

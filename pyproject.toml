@@ -1,6 +1,6 @@
 [project]
 name = "column-map"
-version = "0.1.4"
+version = "0.1.5"
 description = "列映射工作台：源列接线、固定转换、试跑预览、错误行定位与可追溯运行。"
 readme = "README.md"
 requires-python = ">=3.10"

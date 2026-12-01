@@ -70,7 +70,7 @@ def test_preview_then_run_and_downloads():
     recipe = client.get(f"{location}/export/recipe.json")
     assert recipe.status_code == 200
     payload = json.loads(recipe.text)
-    assert payload["version"] == "0.1.4"
+    assert payload["version"] == "0.1.5"
     assert payload["mapping"]["revision"] == 1
     assert payload["run"]["issue_count"] == 6
 
@@ -135,13 +135,35 @@ def test_import_preview_duplicate_headers_and_create_mapping():
 def test_health_legacy_redirects_and_404():
     health = client.get("/health").json()
     assert health["status"] == "ok"
-    assert health["version"] == "0.1.4"
+    assert health["version"] == "0.1.5"
     assert health["mappings"] >= 2
     assert client.get("/app/records", follow_redirects=False).headers["location"] == "/app/runs"
     assert client.get("/app/run", follow_redirects=False).headers["location"] == "/app/imports/new"
     missing = client.get("/app/runs/run-nope")
     assert missing.status_code == 404
     assert "没有这张表" in missing.text
+
+
+def test_settings_save_redirects_and_persists_after_refresh():
+    response = client.post(
+        "/app/settings",
+        data={"display_name": "大钊", "unit": "列"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/app/settings?saved=1"
+
+    saved = client.get("/app/settings?saved=1")
+    assert saved.status_code == 200
+    assert "设置已保存" in saved.text
+    assert 'value="大钊"' in saved.text
+    assert 'value="列"' in saved.text
+
+    refreshed = client.get("/app/settings")
+    assert refreshed.status_code == 200
+    assert "设置已保存" not in refreshed.text
+    assert 'value="大钊"' in refreshed.text
+    assert 'value="列"' in refreshed.text
 
 
 def test_static_css_and_schemas_page():

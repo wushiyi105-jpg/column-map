@@ -280,7 +280,7 @@ def errors_csv(run: dict[str, Any]) -> str:
 def recipe_json(run: dict[str, Any]) -> str:
     payload = {
         "product": "column-map",
-        "version": "0.1.4",
+        "version": "0.1.5",
         "mapping": {
             "id": run["mapping_id"],
             "name": run["mapping_name"],

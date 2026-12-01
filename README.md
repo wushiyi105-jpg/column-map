@@ -83,7 +83,15 @@ uv run python scripts/export_examples.py
 uv run python scripts/capture_ui.py
 ```
 
-当前本地结果：ruff 通过、mypy 22 个文件通过、33 个测试通过、覆盖率 77%+；迁移脚本覆盖空库、带版本旧库、不带版本旧库；截图 24 张（1280 / 768 / 390 / 360）与一段真实操作 GIF。
+当前本地结果：ruff 通过、mypy 22 个文件通过、34 个测试通过、覆盖率 80.10%；迁移脚本覆盖空库、带版本旧库、不带版本旧库；截图 28 张（1280 / 768 / 390 / 360）与一段真实操作 GIF。
+
+### v0.1.5 设置保存
+
+![设置保存 1280](assets/shots/column-map-v0.1.5-settings-1280-saved.png)
+
+![设置保存 390](assets/shots/column-map-v0.1.5-settings-390-saved.png)
+
+设置页真实表单 POST 303 到 `?saved=1`；保存提示出现，去查询串刷新后提示消失、称呼/单位保留。4 张截图与逐项检查见 `assets/evidence/column-map-v0.1.5-settings-ui.json`；手机为 390×844/DPR 2 模拟。
 
 ## 产物
 
@@ -102,7 +110,7 @@ uv run python scripts/capture_ui.py
 
 ## 作者与许可
 
-Milton Wouters · 邮箱 MiltonWouters@outlook.com
+大钊 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 17382987315
 
 MIT License，见 [LICENSE](LICENSE)。
 

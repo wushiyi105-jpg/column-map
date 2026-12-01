@@ -1,6 +1,6 @@
 {
   "product": "column-map",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "mapping": {
     "id": "m-orders",
     "name": "订单导出 · 财务月结",
