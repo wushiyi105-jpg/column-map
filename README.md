@@ -102,7 +102,7 @@ uv run python scripts/capture_ui.py
 
 ## 作者与许可
 
-大钊 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 17382987315
+Milton Wouters · 邮箱 MiltonWouters@outlook.com
 
 MIT License，见 [LICENSE](LICENSE)。
 
