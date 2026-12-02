@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
@@ -14,6 +16,7 @@ from fastapi.templating import Jinja2Templates
 from column_map.adapters.db import init_db, store
 from column_map.adapters.model_api import OpenAICompatibleClient
 from column_map.app.assistant import generate_draft
+from column_map.app.review import ReviewError, review_markdown, run_review
 from column_map.app.service import (
     configure_store,
     create_mapping,
@@ -60,6 +63,19 @@ def build_model_client(config: dict[str, str]) -> ModelClient:
         config["api_key"],
         ROOT / "prompts" / f"{SLUG}_extract.md",
     )
+
+
+def _review_view(
+    request: Request, run: dict[str, Any] | None, review: dict[str, Any] | None,
+    error: str = "", saved: bool = False, status_code: int = 200,
+) -> HTMLResponse:
+    return TEMPLATES.TemplateResponse(request, "review.html", {
+        "run": run,
+        "review": review,
+        "ai": settings_store.ai_view(),
+        "error": error,
+        "saved": saved,
+    }, status_code=status_code)
 
 
 def _read_upload(upload: Any) -> str:
@@ -368,6 +384,90 @@ def export_recipe(run_id: str):
     )
 
 
+@app.get("/app/runs/{run_id}/review", response_class=HTMLResponse)
+def review_page(request: Request, run_id: str):
+    run = run_view(run_id)
+    if run is None:
+        return _not_found(request, "找不到这次运行。")
+    return _review_view(request, run, None)
+
+
+@app.post("/app/runs/{run_id}/review")
+def review_run(request: Request, run_id: str, confirm_send: str = Form("")):
+    run = run_view(run_id)
+    if run is None:
+        return _not_found(request, "找不到这次运行。")
+    if confirm_send != "1":
+        return _review_view(request, run, None, error="请先勾选确认发送范围，再让模型复核。", status_code=400)
+    config = settings_store.ai_config()
+    if config is None:
+        return _review_view(
+            request, run, None,
+            error="尚未保存完整的 Base URL、模型名和 Key；请先到模型设置，或继续手工核对。",
+        )
+    try:
+        review = run_review(run, build_model_client(config), model_label=config["model"])
+    except (ModelError, ReviewError, SettingsError) as exc:
+        message = exc.message if isinstance(exc, ModelError) else str(exc)
+        return _review_view(request, run, None, error=message, status_code=400)
+    review_id = uuid4().hex[:12]
+    store.save_review({"source_run_id": run_id, "revision": 1}, review, review_id)
+    return RedirectResponse(f"/app/reviews/{review_id}", status_code=303)
+
+
+@app.get("/app/reviews/{review_id}.md", response_class=PlainTextResponse)
+def review_export_md(review_id: str):
+    review = store.get_review(review_id)
+    if review is None:
+        return PlainTextResponse("AI 复核记录不存在", status_code=404)
+    return PlainTextResponse(
+        review_markdown(review),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{review_id}.md"'},
+    )
+
+
+@app.get("/app/reviews/{review_id}", response_class=HTMLResponse)
+def review_detail(request: Request, review_id: str, saved: int = 0):
+    review = store.get_review(review_id)
+    if review is None:
+        return _not_found(request, "找不到这份 AI 复核。")
+    run = run_view(str(review["result"].get("source_run_id", "")))
+    if run is None:
+        return _not_found(request, "原运行记录不存在。")
+    return _review_view(request, run, review, saved=bool(saved))
+
+
+@app.post("/app/reviews/{review_id}/memo")
+def review_save_memo(
+    request: Request, review_id: str, memo_body: str = Form(""), expected_revision: int = Form(...),
+):
+    review = store.get_review(review_id)
+    if review is None:
+        return _not_found(request, "找不到这份 AI 复核。")
+    body = memo_body.strip()
+    if not body:
+        return _review_view(request, None, review, error="处置说明不能为空。", status_code=400)
+    result = review["result"]
+    result["memo"]["body"] = body[:6000]
+    result["memo"]["edited_at"] = datetime.now(timezone.utc).isoformat()
+    result["revision"] = int(result.get("revision", 1)) + 1
+    try:
+        store.update_review(review_id, expected_revision, review["fields"], result)
+    except RevisionConflict as exc:
+        current = store.get_review(review_id)
+        if current is None:
+            return _not_found(request, "找不到这份 AI 复核。")
+        run = run_view(str(current["result"].get("source_run_id", "")))
+        current["result"]["memo"]["body"] = body[:6000]
+        return _review_view(
+            request, run, current,
+            error=f"{exc}；你刚才的编辑已保留，可直接再次保存。",
+            status_code=409,
+        )
+    return RedirectResponse(f"/app/reviews/{review_id}?saved=1", status_code=303)
+
+
 @app.get("/app/imports/new", response_class=HTMLResponse)
 def import_page(request: Request):
     return TEMPLATES.TemplateResponse(
@@ -588,7 +688,7 @@ def health():
     latest = data["runs"][0] if data["runs"] else None
     return {
         "status": "ok",
-        "version": "0.1.5",
+        "version": "0.1.6",
         "mappings": data["totals"]["mapping_count"],
         "runs": data["totals"]["run_count"],
         "last_run_rows": latest["row_count"] if latest else 0,

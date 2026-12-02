@@ -68,6 +68,8 @@ def main() -> None:
     SHOTS.mkdir(parents=True, exist_ok=True)
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     for old in SHOTS.glob("column-map-*.png"):
+        if "v0.1.6-review" in old.name:
+            continue
         old.unlink()
     port = _free_port()
     BASE = f"http://127.0.0.1:{port}"

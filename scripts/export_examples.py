@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix="column-map-examples-", ignore_cleanup_e
 
     summary = {
         "product": "column-map",
-        "version": "0.1.5",
+        "version": "0.1.6",
         "totals": dashboard()["totals"],
         "runs": seen,
         "determinism": "same source + same revision => same output_sha256 (verified twice per mapping)",

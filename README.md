@@ -48,6 +48,7 @@ uv run python -m column_map web --port 8000
 | 我的映射 / 映射详情 / 编辑 | `/app/mappings`、`/app/mappings/{id}`、`/app/mappings/{id}/edit` |
 | 试跑 / 运行 | `/app/mappings/{id}/run`、`POST .../preview`、`POST .../run` |
 | 运行历史 / 结果 | `/app/runs`、`/app/runs/{id}` |
+| AI 复核台 | `/app/runs/{id}/review`、`/app/reviews/{id}`、`/app/reviews/{id}.md` |
 | 导入源表 | `/app/imports/new`、`POST /app/imports/preview` |
 | 目标表定义 | `/app/schemas` |
 | AI 助手 / 设置 | `/app/assistant`、`/app/settings`、`/app/settings/ai` |
@@ -83,7 +84,11 @@ uv run python scripts/export_examples.py
 uv run python scripts/capture_ui.py
 ```
 
-当前本地结果：ruff 通过、mypy 22 个文件通过、34 个测试通过、覆盖率 80.10%；迁移脚本覆盖空库、带版本旧库、不带版本旧库；截图 28 张（1280 / 768 / 390 / 360）与一段真实操作 GIF。
+当前本地结果：ruff 通过、mypy 23 个文件通过、38 个测试通过、覆盖率 78.39%；迁移脚本覆盖空库、带版本旧库、不带版本旧库；截图 28 张（1280 / 768 / 390 / 360）与一段真实操作 GIF。
+
+### v0.1.6 AI 复核台
+
+在每次运行结果上发起 AI 复核：模型先读运行摘要，再按真实工具返回选择问题清单、单条阻断问题或映射依据；给出风险判断、业务解释和可编辑的处置说明，轨迹可追溯，说明可保存、可导出 Markdown。行数、必填判定、转换和错误码仍由领域层计算；模型不接触源表全文和目标 CSV 全文。
 
 ### v0.1.5 设置保存
 
@@ -104,7 +109,7 @@ uv run python scripts/capture_ui.py
 ## 边界
 
 - 单机工具，无账号体系；源表、映射、运行和输出保存在本地 SQLite。
-- AI 助手只给候选，不保存、不运行；真实模型连接需要你自己的 Key，仓库不代验。
+- AI 助手只给候选，不保存、不运行；AI 复核台的判断、解释和处置说明都要人工核对，不改变原运行记录；真实模型连接需要你自己的 Key，仓库不代验。
 - 目标表字段是代码里的固定契约；加字段需要改代码和迁移，不在页面上随手改。
 - 未做多表 join、公式计算、任意脚本执行；这些不在本产品范围内。
 

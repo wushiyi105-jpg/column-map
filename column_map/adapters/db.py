@@ -591,6 +591,68 @@ class SqlStore:
                 return None
             return {"id": row.id, "fields": row.fields, "result": row.result}
 
+    def save_review(self, fields: dict[str, Any], result: dict[str, Any], review_id: str) -> str:
+        with SessionLocal.begin() as db:
+            db.add(Record(id=review_id, kind="column-review", status="draft", fields=fields, result=result))
+        return review_id
+
+    def get_review(self, review_id: str) -> dict[str, Any] | None:
+        with SessionLocal() as db:
+            row = db.get(Record, review_id)
+            if row is None or row.kind != "column-review":
+                return None
+            return {
+                "id": row.id,
+                "kind": row.kind,
+                "status": row.status,
+                "fields": row.fields,
+                "result": row.result,
+                "created_at": row.created_at.isoformat(),
+            }
+
+    def update_review(
+        self, review_id: str, expected_revision: int, fields: dict[str, Any], result: dict[str, Any],
+    ) -> int:
+        """在 SQLite IMMEDIATE 锁内比较 revision，再写整个快照；旧页面返回 409。"""
+        conn = sqlite3.connect(str(DB_PATH), timeout=8, isolation_level=None)
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT fields FROM records WHERE id = ?", (review_id,)).fetchone()
+            if row is None:
+                conn.rollback()
+                raise KeyError(review_id)
+            current_fields = json.loads(row["fields"])
+            current = int(current_fields.get("revision", 0))
+            if current != expected_revision:
+                conn.rollback()
+                raise RevisionConflict(current)
+            next_fields = dict(fields)
+            next_fields["revision"] = current + 1
+            conn.execute(
+                "UPDATE records SET status = ?, fields = ?, result = ? WHERE id = ?",
+                ("draft", json.dumps(next_fields, ensure_ascii=False), json.dumps(result, ensure_ascii=False), review_id),
+            )
+            conn.commit()
+            return current + 1
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def list_reviews(self, limit: int = 20) -> list[dict[str, Any]]:
+        with SessionLocal() as db:
+            rows = db.scalars(
+                select(Record).where(Record.kind == "column-review")
+                .order_by(Record.created_at.desc()).limit(limit)
+            ).all()
+            return [
+                {"id": r.id, "status": r.status, "summary": r.result.get("summary", ""),
+                 "created_at": r.created_at.isoformat()}
+                for r in rows
+            ]
+
 
 store = SqlStore()
 
