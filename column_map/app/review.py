@@ -3,11 +3,12 @@
 模型只读应用层整理过的运行摘要、问题行、规则快照和工具返回。行数、通过/问题行、
 错误码和必填判定由领域层计算；工具不接受任意表名、路径、网络地址或未登记动作。
 """
+
 from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -72,15 +73,17 @@ def _issue_key(row: Any, target: Any) -> str:
 
 def _normalize_issues(record: dict[str, Any]) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
-    for item in (record.get("issues") or []):
-        issues.append({
-            "row": int(item.get("source_row") or 0),
-            "target": _text(item.get("target"), 60),
-            "code": _text(item.get("code"), 40),
-            "message": _text(item.get("message"), 240),
-            "raw_value": _text(item.get("raw_value"), 160),
-            "target_label": _text(item.get("target_label"), 60),
-        })
+    for item in record.get("issues") or []:
+        issues.append(
+            {
+                "row": int(item.get("source_row") or 0),
+                "target": _text(item.get("target"), 60),
+                "code": _text(item.get("code"), 40),
+                "message": _text(item.get("message"), 240),
+                "raw_value": _text(item.get("raw_value"), 160),
+                "target_label": _text(item.get("target_label"), 60),
+            }
+        )
     return issues
 
 
@@ -101,15 +104,17 @@ def _counts(issues: list[dict[str, Any]], record: dict[str, Any]) -> dict[str, A
 
 def _rule_views(record: dict[str, Any]) -> list[dict[str, Any]]:
     views: list[dict[str, Any]] = []
-    for rule in (record.get("rules") or []):
+    for rule in record.get("rules") or []:
         transform = _text(rule.get("transform"), 40)
         params = rule.get("params") if isinstance(rule.get("params"), dict) else {}
-        views.append({
-            "target": _text(rule.get("target"), 60),
-            "source": _text(rule.get("source"), 60),
-            "transform": transform,
-            "describe": describe(transform, params),
-        })
+        views.append(
+            {
+                "target": _text(rule.get("target"), 60),
+                "source": _text(rule.get("source"), 60),
+                "transform": transform,
+                "describe": describe(transform, params),
+            }
+        )
     return views
 
 
@@ -118,8 +123,13 @@ def _required_fields(record: dict[str, Any]) -> list[dict[str, Any]]:
     fields = schema.get("fields") if isinstance(schema, dict) else []
     fields = fields or []
     return [
-        {"name": _text(item.get("name"), 60), "label": _text(item.get("label"), 60), "required": bool(item.get("required"))}
-        for item in fields if item.get("required")
+        {
+            "name": _text(item.get("name"), 60),
+            "label": _text(item.get("label"), 60),
+            "required": bool(item.get("required")),
+        }
+        for item in fields
+        if item.get("required")
     ]
 
 
@@ -229,8 +239,8 @@ def _tool_mapping_basis(context: dict[str, Any]) -> dict[str, Any]:
         "limits": LIMITS,
         "summary": (
             f"有 {counts['issue_entries']} 条问题；未逐条处理并复跑前，不建议把目标 CSV 当作可导入成品。"
-            if counts["problems"] else
-            f"{counts['total_rows']} 行全部通过；仍建议抽查导出文件后再交付。"
+            if counts["problems"]
+            else f"{counts['total_rows']} 行全部通过；仍建议抽查导出文件后再交付。"
         ),
         "note": "行数、错误码和必填判定由领域层按本次运行计算；模型只解释和起草建议。",
     }
@@ -255,7 +265,9 @@ def execute_tool(name: str, args: dict[str, Any], context: dict[str, Any]) -> di
 
 
 def _resolve_source(
-    context: dict[str, Any], history: list[dict[str, Any]], source: str,
+    context: dict[str, Any],
+    history: list[dict[str, Any]],
+    source: str,
 ) -> tuple[str, str] | None:
     source = source.strip()
     if source == "summary":
@@ -263,8 +275,12 @@ def _resolve_source(
     if source.startswith("metric:"):
         label = source.split(":", 1)[1]
         metric_map = {
-            "总行数": "total_rows", "通过行": "pass_rows", "问题行": "issue_rows",
-            "问题条数": "issue_entries", "必填缺失": "required_missing", "转换问题": "transform_errors",
+            "总行数": "total_rows",
+            "通过行": "pass_rows",
+            "问题行": "issue_rows",
+            "问题条数": "issue_entries",
+            "必填缺失": "required_missing",
+            "转换问题": "transform_errors",
         }
         key = metric_map.get(label)
         if key is None:
@@ -306,7 +322,9 @@ def _resolve_source(
 
 
 def _normalize_citations(
-    context: dict[str, Any], history: list[dict[str, Any]], raw: list[Citation],
+    context: dict[str, Any],
+    history: list[dict[str, Any]],
+    raw: list[Citation],
 ) -> tuple[list[dict[str, str]], list[str]]:
     citations: list[dict[str, str]] = []
     dropped: list[str] = []
@@ -329,7 +347,9 @@ SEVERITY_RANK = {"none": 0, "low": 1, "medium": 2, "high": 3}
 
 
 def _parse_judgment(
-    payload: dict[str, Any], context: dict[str, Any], history: list[dict[str, Any]],
+    payload: dict[str, Any],
+    context: dict[str, Any],
+    history: list[dict[str, Any]],
 ) -> dict[str, Any]:
     try:
         judgment = Judgment.model_validate(payload)
@@ -341,9 +361,7 @@ def _parse_judgment(
     severity: str = judgment.severity
     if SEVERITY_RANK[severity] < SEVERITY_RANK[floor]:
         severity = floor
-    uncertainties = [str(item)[:400] for item in judgment.uncertainties] + [
-        f"来源未定位：{item}" for item in dropped
-    ]
+    uncertainties = [str(item)[:400] for item in judgment.uncertainties] + [f"来源未定位：{item}" for item in dropped]
     if counts["problems"]:
         note = f"本次仍有 {counts['issue_entries']} 条问题、{counts['issue_rows']} 行被挡住，未全部通过校验"
         if not any("问题" in item for item in uncertainties):
@@ -360,7 +378,9 @@ def _parse_judgment(
 
 
 def _parse_explanation(
-    payload: dict[str, Any], context: dict[str, Any], history: list[dict[str, Any]],
+    payload: dict[str, Any],
+    context: dict[str, Any],
+    history: list[dict[str, Any]],
 ) -> dict[str, Any]:
     try:
         explanation = Explanation.model_validate(payload)
@@ -387,7 +407,9 @@ def _parse_explanation(
 
 
 def _parse_memo(
-    payload: dict[str, Any], context: dict[str, Any], history: list[dict[str, Any]],
+    payload: dict[str, Any],
+    context: dict[str, Any],
+    history: list[dict[str, Any]],
 ) -> dict[str, Any]:
     try:
         memo = Memo.model_validate(payload)
@@ -405,10 +427,10 @@ def _parse_memo(
             "未逐条处理并复跑前，不要把目标 CSV 当作可导入成品。"
         )
         if pending_notice not in body:
-            body = (body[:MAX_TEXT - len(pending_notice) - 2].rstrip() + "\n\n" + pending_notice).strip()
+            body = (body[: MAX_TEXT - len(pending_notice) - 2].rstrip() + "\n\n" + pending_notice).strip()
     boundary = f"核验边界：{LIMITS}"
     if boundary not in body:
-        body = (body[:MAX_TEXT - len(boundary) - 2].rstrip() + "\n\n" + boundary).strip()
+        body = (body[: MAX_TEXT - len(boundary) - 2].rstrip() + "\n\n" + boundary).strip()
     return {
         "title": memo.title,
         "body": body,
@@ -421,14 +443,21 @@ def _parse_memo(
 
 
 def run_review(
-    record: dict[str, Any], client: ModelClient, model_label: str = "",
+    record: dict[str, Any], client: ModelClient, model_label: str = "", tool_executor: Callable[..., Any] | None = None
 ) -> dict[str, Any]:
+    tool_call = tool_executor or execute_tool
+
     context = build_context(record)
-    first = execute_tool("run_context", {}, context)
-    history: list[dict[str, Any]] = [{
-        "step": 1, "tool": "run_context", "args": {},
-        "summary": first["quick_summary"], "result": first,
-    }]
+    first = tool_call("run_context", {}, context)
+    history: list[dict[str, Any]] = [
+        {
+            "step": 1,
+            "tool": "run_context",
+            "args": {},
+            "summary": first["quick_summary"],
+            "result": first,
+        }
+    ]
     stop_reason = "step_limit"
     for step_no in range(2, MAX_STEPS + 1):
         try:
@@ -441,10 +470,15 @@ def run_review(
             break
         if decision.action == "finish":
             stop_reason = "finished"
-            history.append({
-                "step": step_no, "tool": "finish", "args": {},
-                "summary": decision.reason or "模型判断资料已足够，结束规划", "result": {},
-            })
+            history.append(
+                {
+                    "step": step_no,
+                    "tool": "finish",
+                    "args": {},
+                    "summary": decision.reason or "模型判断资料已足够，结束规划",
+                    "result": {},
+                }
+            )
             break
         key = (decision.action, json.dumps(decision.args, ensure_ascii=False, sort_keys=True))
         if any(
@@ -453,25 +487,39 @@ def run_review(
             for item in history
         ):
             stop_reason = "duplicate_action"
-            history.append({
-                "step": step_no, "tool": decision.action, "args": decision.args,
-                "error": "重复调用同一工具和参数，已停止", "summary": "重复动作，已停止",
-            })
+            history.append(
+                {
+                    "step": step_no,
+                    "tool": decision.action,
+                    "args": decision.args,
+                    "error": "重复调用同一工具和参数，已停止",
+                    "summary": "重复动作，已停止",
+                }
+            )
             break
         try:
-            tool_result = execute_tool(decision.action, decision.args, context)
+            tool_result = tool_call(decision.action, decision.args, context)
         except ReviewError as exc:
             stop_reason = "tool_error"
-            history.append({
-                "step": step_no, "tool": decision.action, "args": decision.args,
-                "error": str(exc), "summary": f"工具失败：{exc}",
-            })
+            history.append(
+                {
+                    "step": step_no,
+                    "tool": decision.action,
+                    "args": decision.args,
+                    "error": str(exc),
+                    "summary": f"工具失败：{exc}",
+                }
+            )
             continue
-        history.append({
-            "step": step_no, "tool": decision.action, "args": decision.args,
-            "summary": str(tool_result.get("summary") or "工具返回结果"),
-            "result": tool_result,
-        })
+        history.append(
+            {
+                "step": step_no,
+                "tool": decision.action,
+                "args": decision.args,
+                "summary": str(tool_result.get("summary") or "工具返回结果"),
+                "result": tool_result,
+            }
+        )
         stop_reason = "max_steps"
     if stop_reason == "step_limit":
         stop_reason = "max_steps"
@@ -480,7 +528,10 @@ def run_review(
     explanation = _parse_explanation(client.explain_trace(context, history, judgment), context, history)
     memo = _parse_memo(client.generate_memo(context, history, judgment, explanation), context, history)
     severity_label = {
-        "none": "无风险", "low": "低风险", "medium": "中风险", "high": "高风险",
+        "none": "无风险",
+        "low": "低风险",
+        "medium": "中风险",
+        "high": "高风险",
     }.get(judgment["severity"], judgment["severity"])
     counts = context["counts"]
     return {
@@ -549,6 +600,15 @@ def review_markdown(review: dict[str, Any]) -> str:
 
 
 __all__ = [
-    "ALLOWED_TOOLS", "Citation", "Explanation", "Judgment", "Memo", "PlanDecision",
-    "ReviewError", "build_context", "execute_tool", "review_markdown", "run_review",
+    "ALLOWED_TOOLS",
+    "Citation",
+    "Explanation",
+    "Judgment",
+    "Memo",
+    "PlanDecision",
+    "ReviewError",
+    "build_context",
+    "execute_tool",
+    "review_markdown",
+    "run_review",
 ]

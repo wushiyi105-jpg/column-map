@@ -45,6 +45,9 @@ SETTINGS_PATH = Path(os.getenv("COLUMN_MAP_SETTINGS", str(ROOT / "data" / "setti
 SLUG = PRODUCT.get("slug") or "column-map"
 settings_store = SettingsStore(SETTINGS_PATH, default_unit="行", secret_env="COLUMN_MAP_SECRET")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
+TEMPLATES.env.globals["config_fingerprint"] = (
+    lambda: review_task.config_fingerprint(settings_store.ai_config() or {})
+)
 TEMPLATES.env.globals["p"] = PRODUCT
 
 app = FastAPI(title=PRODUCT["name"])
@@ -410,13 +413,15 @@ def _drive_task(state: dict[str, Any], run: dict[str, Any], config: dict[str, st
 
 
 @app.post("/app/runs/{run_id}/review")
-def review_run(request: Request, run_id: str, confirm_send: str = Form("")):
+def review_run(request: Request, run_id: str, confirm_send: str = Form(""), config_fingerprint: str = Form("")):
     run = run_view(run_id)
     if run is None:
         return _not_found(request, "找不到这次运行。")
     if confirm_send != "1":
         return _review_view(request, run, None, error="请先勾选确认发送范围，再让模型复核。", status_code=400)
     config = settings_store.ai_config()
+    if config is None or config_fingerprint != review_task.config_fingerprint(config):
+        return PlainTextResponse("确认页已过期；请重新打开确认页后再发送。", status_code=409)
     if config is None:
         return _review_view(
             request, run, None,
@@ -811,7 +816,7 @@ def health():
     latest = data["runs"][0] if data["runs"] else None
     return {
         "status": "ok",
-        "version": "0.1.7",
+        "version": "0.1.8",
         "mappings": data["totals"]["mapping_count"],
         "runs": data["totals"]["run_count"],
         "last_run_rows": latest["row_count"] if latest else 0,
