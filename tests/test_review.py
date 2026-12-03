@@ -23,8 +23,11 @@ class FakeReviewModel:
         if last["tool"] == "issues":
             if context["issues"]:
                 first = context["issues"][0]
-                return {"action": "issue_context", "args": {"row": first["row"], "target": first["target"]},
-                        "reason": "读取第一条阻断问题"}
+                return {
+                    "action": "issue_context",
+                    "args": {"row": first["row"], "target": first["target"]},
+                    "reason": "读取第一条阻断问题",
+                }
             return {"action": "mapping_basis", "args": {}, "reason": "读取映射依据"}
         if last["tool"] == "issue_context":
             return {"action": "mapping_basis", "args": {}, "reason": "读取映射依据"}
@@ -114,7 +117,11 @@ def test_run_review_uses_tool_results_and_injects_pending_notice():
     review = run_review(_contact_run(), FakeReviewModel(), model_label="fake")
     assert review["counts"]["problems"] > 0
     assert [step["tool"] for step in review["tool_trace"]] == [
-        "run_context", "issues", "issue_context", "mapping_basis", "finish",
+        "run_context",
+        "issues",
+        "issue_context",
+        "mapping_basis",
+        "finish",
     ]
     assert review["judgment"]["severity"] == "high"
     assert any(item["source"].startswith("issue:") for item in review["judgment"]["citations"])
@@ -141,7 +148,9 @@ def test_review_page_save_conflict_and_markdown(tmp_path, monkeypatch):
     assert "复核前确认" in consent.text
 
     response = client.post(
-        f"/app/runs/{record['id']}/review", data={"confirm_send": "1"}, follow_redirects=False,
+        f"/app/runs/{record['id']}/review",
+        data={"confirm_send": "1"},
+        follow_redirects=False,
     )
     assert response.status_code == 303
     review_id = response.headers["location"].rsplit("/", 1)[-1]
@@ -153,28 +162,100 @@ def test_review_page_save_conflict_and_markdown(tmp_path, monkeypatch):
     assert "处置说明" in page.text
 
     body = "人工复核：先补齐必填缺失行，再核对日期与枚举后复跑。"
-    saved = client.post(f"/app/reviews/{review_id}/memo", data={
-        "memo_body": body, "expected_revision": "1",
-    }, follow_redirects=False)
+    saved = client.post(
+        f"/app/reviews/{review_id}/memo",
+        data={
+            "memo_body": body,
+            "expected_revision": "1",
+        },
+        follow_redirects=False,
+    )
     assert saved.status_code == 303
     page = client.get(f"/app/reviews/{review_id}?saved=1")
     assert "处置说明已保存" in page.text
     assert body in page.text
 
-    stale = client.post(f"/app/reviews/{review_id}/memo", data={
-        "memo_body": "旧页面这次编辑不能丢。", "expected_revision": "1",
-    }, follow_redirects=False)
+    stale = client.post(
+        f"/app/reviews/{review_id}/memo",
+        data={
+            "memo_body": "旧页面这次编辑不能丢。",
+            "expected_revision": "1",
+        },
+        follow_redirects=False,
+    )
     assert stale.status_code == 409
     assert "旧页面这次编辑不能丢" in stale.text
     assert "可直接再次保存" in stale.text
     assert 'name="expected_revision" value="2"' in stale.text
 
-    recovered = client.post(f"/app/reviews/{review_id}/memo", data={
-        "memo_body": "旧页面这次编辑不能丢。", "expected_revision": "2",
-    }, follow_redirects=False)
+    recovered = client.post(
+        f"/app/reviews/{review_id}/memo",
+        data={
+            "memo_body": "旧页面这次编辑不能丢。",
+            "expected_revision": "2",
+        },
+        follow_redirects=False,
+    )
     assert recovered.status_code == 303
 
     exported = client.get(f"/app/reviews/{review_id}.md")
     assert exported.status_code == 200
     assert "旧页面这次编辑不能丢" in exported.text
     assert "metric:问题条数" in exported.text
+
+
+class FeedbackModel(FakeReviewModel):
+    """同一条任务里按上一步工具的真实返回值改选动作。"""
+
+    def plan_trace(self, context, history):
+        last = history[-1]
+        if last["tool"] == "run_context":
+            return {"action": "issues", "args": {}, "reason": "先读问题清单"}
+        if last["tool"] == "issues":
+            if last.get("error"):
+                return {"action": "finish", "args": {}, "reason": "问题清单读取失败，停止并请人工确认"}
+            items = last.get("result", {}).get("items") or []
+            if items:
+                return {
+                    "action": "issue_context",
+                    "args": {"row": items[0]["row"], "target": items[0]["target"]},
+                    "reason": "读到问题，继续看第一条明细",
+                }
+            return {"action": "finish", "args": {}, "reason": "工具返回没有问题，结束"}
+        return {"action": "finish", "args": {}, "reason": "资料足够"}
+
+
+def test_same_planner_branches_on_controlled_tool_result(monkeypatch):
+    from column_map.app import review as review_mod
+
+    record = _contact_run()
+    real = review_mod.execute_tool
+    mode = {"value": "dirty"}
+
+    def controlled(name, args, context):
+        if name == "issues":
+            if mode["value"] == "error":
+                raise review_mod.ReviewError("问题清单暂时不可读")
+            if mode["value"] == "clean":
+                return {"items": [], "count": 0, "by_code": {}, "summary": "本次没有问题行"}
+        return real(name, args, context)
+
+    monkeypatch.setattr(review_mod, "execute_tool", controlled)
+    model = FeedbackModel()
+
+    dirty = run_review(record, model, model_label="fake")
+    assert dirty["tool_trace"][1]["tool"] == "issues"
+    assert dirty["tool_trace"][2]["tool"] == "issue_context"
+    assert dirty["tool_trace"][2]["args"]["row"] == dirty["tool_trace"][1]["result"]["items"][0]["row"]
+
+    mode["value"] = "clean"
+    clean = run_review(record, model, model_label="fake")
+    assert clean["tool_trace"][1]["result"]["count"] == 0
+    assert clean["tool_trace"][2]["tool"] == "finish"
+
+    mode["value"] = "error"
+    failed = run_review(record, model, model_label="fake")
+    assert failed["tool_trace"][1]["tool"] == "issues"
+    assert "不可读" in failed["tool_trace"][1]["error"]
+    assert failed["tool_trace"][2]["tool"] == "finish"
+    assert "读取失败" in failed["tool_trace"][2]["summary"]
