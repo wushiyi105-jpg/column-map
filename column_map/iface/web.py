@@ -816,7 +816,7 @@ def health():
     latest = data["runs"][0] if data["runs"] else None
     return {
         "status": "ok",
-        "version": "0.1.8",
+        "version": "0.1.9",
         "mappings": data["totals"]["mapping_count"],
         "runs": data["totals"]["run_count"],
         "last_run_rows": latest["row_count"] if latest else 0,
