@@ -593,6 +593,9 @@ class SqlStore:
 
     def save_review(self, fields: dict[str, Any], result: dict[str, Any], review_id: str) -> str:
         with SessionLocal.begin() as db:
+            existing = db.get(Record, review_id)
+            if existing is not None and existing.kind == "column-review":
+                return review_id
             db.add(Record(id=review_id, kind="column-review", status="draft", fields=fields, result=result))
         return review_id
 

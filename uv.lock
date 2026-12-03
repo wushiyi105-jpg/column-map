@@ -211,7 +211,7 @@ wheels = [
 
 [[package]]
 name = "column-map"
-version = "0.1.9"
+version = "0.1.10"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },

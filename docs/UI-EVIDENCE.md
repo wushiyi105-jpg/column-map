@@ -70,3 +70,7 @@ v0.1.4 的 24 张截图由 `scripts/capture_ui.py` 生成：临时 SQLite、真�
 - 未做 Excel `.xlsx`、多表 join、公式或任意脚本；输入限定 CSV。
 - 截图在 Windows 本机 Chromium 生成；CI 的 `ui-evidence` job 在 Ubuntu 重跑同一脚本并上传 artifact。
 
+## 真实路由截图（D5）
+
+- 截图不是离线模板渲染：同提交启动 uvicorn，SQLite 中创建真实暂停任务，Playwright 访问 `/app/review-tasks/{task_id}`。
+- 宽度：1280 / 768 / 390 / 360；证据 JSON 同时记录取消 POST、恢复 POST 与完成态页面检查。
