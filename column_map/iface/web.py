@@ -477,6 +477,9 @@ def review_task_advance(request: Request, task_id: str):
     state = review_task.get_task(task_id)
     if state is None:
         return RedirectResponse("/app/mappings", status_code=303)
+    if state["status"] == "done" and not state.get("review_id"):
+        _save_completed_review(state)
+        return RedirectResponse(f"/app/review-tasks/{task_id}", status_code=303)
     run = run_view(str(state.get("run_id", "")))
     config = settings_store.ai_config()
     if run is None or config is None:
@@ -833,7 +836,7 @@ def health():
     latest = data["runs"][0] if data["runs"] else None
     return {
         "status": "ok",
-        "version": "0.1.10",
+        "version": "0.1.11",
         "mappings": data["totals"]["mapping_count"],
         "runs": data["totals"]["run_count"],
         "last_run_rows": latest["row_count"] if latest else 0,

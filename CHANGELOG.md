@@ -1,5 +1,11 @@
 # 变更记录
 
+## 0.1.11 · 2026-12-04
+
+- D2：`claim_attempt` 增加显式执行者 owner，活跃租约下第二个执行者不能凭数据库快照继承 owner；执行者令牌不写入持久化 payload，paused/cancelled 释放租约。
+- D4：完成态结果 ID 固定为 `review-{task_id}`，由 `Record.id` 主键保证唯一；`review_task_advance` 在 done 且缺 `review_id` 时从真实页面入口补回引用，不重跑模型。
+- 新增“暂停后正常完成只产生一份结果”和“结果已写、任务引用失败后由 done 恢复入口补链接”测试；全量 pytest、ruff、mypy 通过。
+
 ## 0.1.10 · 2026-12-03
 
 - D1 任务页暂停/失败表单改为提交 `/resume`，advance 在暂停态先做恢复状态转换，按钮不再静默无效。

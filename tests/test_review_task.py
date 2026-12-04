@@ -155,3 +155,17 @@ def test_tool_trace_capped_at_five_steps():
     trace = state["result"]["tool_trace"]
     assert len(trace) <= 5
     assert max(step["step"] for step in trace) == 5
+
+
+def test_claim_uses_explicit_execution_owner_not_database_snapshot():
+    run = _contact_run()
+    state = _task(run, "owner-key")
+    review_task.claim_attempt(state, lambda _state, _version: None, owner="worker-a")
+    reloaded = dict(review_task.get_task(state["task_id"]) or {})
+    try:
+        review_task.claim_attempt(reloaded, lambda _state, _version: None, owner="worker-b")
+    except review_task.TaskConflict:
+        pass
+    else:
+        raise AssertionError("第二个执行者不应继承数据库中的 owner")
+
